@@ -101,6 +101,12 @@ public class Video {
         }
         this.status = VideoStatus.READY;
     }
+    public void markAsFailed() {
+        if (this.status != VideoStatus.PROCESSING) {
+            throw new IllegalStateException("El vídeo " + id + " no está siendo procesado, está " + status);
+        }
+        this.status = VideoStatus.FAILED;
+    }
 
     private void requireUploading() {
         if (this.status != VideoStatus.UPLOADING) {
