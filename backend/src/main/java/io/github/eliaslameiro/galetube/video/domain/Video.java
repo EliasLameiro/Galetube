@@ -88,10 +88,17 @@ public class Video {
         return storageKey;
     }
 
-    public void markAsReady(String contentType, long sizeBytes) {
+    public void markAsProcessing(String contentType, long sizeBytes) {
         requireUploading();
         this.contentType = contentType;
         this.sizeBytes = sizeBytes;
+        this.status = VideoStatus.PROCESSING;
+    }
+
+    public void markAsReady() {
+        if (this.status != VideoStatus.PROCESSING) {
+            throw new IllegalStateException("El vídeo " + id + " no está siendo procesado, está " + status);
+        }
         this.status = VideoStatus.READY;
     }
 

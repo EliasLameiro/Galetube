@@ -22,6 +22,7 @@ import io.github.eliaslameiro.galetube.video.exception.InvalidUploadException;
 import io.github.eliaslameiro.galetube.video.exception.VideoAccessDeniedException;
 import io.github.eliaslameiro.galetube.video.exception.VideoFileNotUploadedException;
 import io.github.eliaslameiro.galetube.video.exception.VideoNotFoundException;
+import io.github.eliaslameiro.galetube.video.messaging.VideoUploadedEvent;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -87,7 +88,8 @@ public class VideoService {
                 .flatMap(storageService::find)
                 .orElseThrow(() -> new VideoFileNotUploadedException(videoId));
 
-        video.markAsReady(stored.contentType(), stored.sizeBytes());
+        video.markAsProcessing(stored.contentType(), stored.sizeBytes());
+        events.publishEvent(new VideoUploadedEvent(video.getId()));
 
         videoRepository.flush();
         return toResponse(video);

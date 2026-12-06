@@ -6,6 +6,7 @@ import io.github.eliaslameiro.galetube.shared.storage.PresignedUpload;
 import io.github.eliaslameiro.galetube.shared.storage.StorageService;
 import io.github.eliaslameiro.galetube.shared.storage.StoredObject;
 import io.github.eliaslameiro.galetube.shared.storage.StoredFileDiscardedEvent;
+import io.github.eliaslameiro.galetube.video.messaging.VideoUploadedEvent;
 import io.github.eliaslameiro.galetube.user.service.UserService;
 import io.github.eliaslameiro.galetube.video.config.VideoProperties;
 import io.github.eliaslameiro.galetube.video.domain.Video;
@@ -98,7 +99,8 @@ class VideoServiceTest {
     private Video videoCon(Visibility visibility) {
         Video video = videoSubiendo(visibility);
         video.prepareUpload();
-        video.markAsReady("video/mp4", 1_000L);
+        video.markAsProcessing("video/mp4", 1_000L);
+        video.markAsReady();
         return video;
     }
 
@@ -526,7 +528,8 @@ class VideoServiceTest {
     void renewUploadUrlDeUnVideoYaListoLanzaNotUploading() {
         Video video = videoSubiendo(Visibility.PUBLIC);
         video.prepareUpload();
-        video.markAsReady("video/mp4", 1_000L);
+        video.markAsProcessing("video/mp4", 1_000L);
+        video.markAsReady();
         dadoUnVideo(video);
 
         assertThatThrownBy(() -> videoService.renewUploadUrl(videoId, dueno, new UploadRequest("video/mp4", 1_000L)))
@@ -536,7 +539,7 @@ class VideoServiceTest {
     }
 
     @Test
-    void completeUploadConElFicheroEnElAlmacenamientoLoMarcaListoConLosDatosQueDiceS3() {
+    void completeUploadConElFicheroEnElAlmacenamientoLoPasaAProcesandoConLosDatosQueDiceS3() {
         Video video = videoSubiendo(Visibility.PUBLIC);
         video.prepareUpload();
         dadoUnVideo(video);
@@ -545,10 +548,11 @@ class VideoServiceTest {
 
         VideoResponse response = videoService.completeUpload(videoId, dueno);
 
-        assertThat(response.status()).isEqualTo(VideoStatus.READY);
+        assertThat(response.status()).isEqualTo(VideoStatus.PROCESSING);
         assertThat(video.getContentType()).isEqualTo("video/webm");
         assertThat(video.getSizeBytes()).isEqualTo(999L);
         verify(videoRepository).flush();
+        verify(events).publishEvent(new VideoUploadedEvent(videoId));
     }
 
     @Test
@@ -562,6 +566,7 @@ class VideoServiceTest {
                 .isInstanceOf(VideoFileNotUploadedException.class);
 
         assertThat(video.getStatus()).isEqualTo(VideoStatus.UPLOADING);
+        verifyNoInteractions(events);
     }
 
     @Test

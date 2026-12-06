@@ -50,7 +50,8 @@ class VideoDeletionIntegrationTest {
     void unVideoListoConSuFichero() throws Exception {
         Video video = videoRepository.save(new Video(duenoId, "Para borrar", null, Visibility.PUBLIC));
         clave = video.prepareUpload();
-        video.markAsReady("video/mp4", contenido.length);
+        video.markAsProcessing("video/mp4", contenido.length);
+        video.markAsReady();
         videoId = videoRepository.save(video).getId();
 
         PresignedUpload upload = storageService.presignUpload(clave, "video/mp4", contenido.length);
