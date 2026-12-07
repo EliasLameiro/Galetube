@@ -62,7 +62,7 @@ public class VideoService {
                 request.description(),
                 request.visibility());
 
-        Video saved = videoRepository.save(video);
+        Video saved = videoRepository.saveAndFlush(video);
 
         PresignedUpload upload = storageService.presignUpload(
                 saved.prepareUpload(), request.contentType(), request.sizeBytes());

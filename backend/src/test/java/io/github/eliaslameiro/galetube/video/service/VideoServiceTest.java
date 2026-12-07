@@ -486,7 +486,7 @@ class VideoServiceTest {
 
     @Test
     void createGuardaElVideoSubiendoYDevuelveLaUrlFirmadaParaSuClave() {
-        given(videoRepository.save(any(Video.class))).willAnswer(invocation -> {
+        given(videoRepository.saveAndFlush(any(Video.class))).willAnswer(invocation -> {
             Video video = invocation.getArgument(0);
             ReflectionTestUtils.setField(video, "id", videoId);
             return video;
