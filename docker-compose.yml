@@ -12,7 +12,7 @@ x-galetube: &galetube
     S3_ENDPOINT: http://seaweedfs:8333
     S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-8333}
     WORKER_ENABLED: "true"
-    WORKER_CONCURRENCY: "1"
+    WORKER_CONCURRENCY: "2"
   depends_on:
     mysql:
       condition: service_healthy
