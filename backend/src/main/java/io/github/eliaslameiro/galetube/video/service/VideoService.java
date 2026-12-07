@@ -18,6 +18,7 @@ import io.github.eliaslameiro.galetube.video.dto.UpdateVideoRequest;
 import io.github.eliaslameiro.galetube.video.dto.UploadRequest;
 import io.github.eliaslameiro.galetube.video.dto.UploadResponse;
 import io.github.eliaslameiro.galetube.video.dto.VideoResponse;
+import io.github.eliaslameiro.galetube.video.event.VideoDeletedEvent;
 import io.github.eliaslameiro.galetube.video.exception.InvalidUploadException;
 import io.github.eliaslameiro.galetube.video.exception.VideoAccessDeniedException;
 import io.github.eliaslameiro.galetube.video.exception.VideoFileNotUploadedException;
@@ -147,6 +148,7 @@ public class VideoService {
 
         videoRepository.delete(video);
 
+        events.publishEvent(new VideoDeletedEvent(videoId));
         events.publishEvent(new StoredFolderDiscardedEvent(Video.folderFor(video.getId())));
     }
 

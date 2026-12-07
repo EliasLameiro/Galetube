@@ -17,4 +17,8 @@ public interface VideoLikeRepository extends JpaRepository<VideoLike, VideoLikeI
     @Modifying //Consulta que modifica la base de datos (INSERT, UPDATE, DELETE)
     @Query(value = "DELETE FROM video_likes WHERE video_id = :videoId AND user_id = :userId", nativeQuery = true)
     int deleteIfPresent(UUID videoId, UUID userId);
+
+    @Modifying
+    @Query(value = "DELETE FROM video_likes WHERE video_id = :videoId", nativeQuery = true)
+    void deleteAllByVideoId(UUID videoId);
 }

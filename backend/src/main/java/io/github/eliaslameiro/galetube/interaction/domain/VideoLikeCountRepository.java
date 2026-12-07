@@ -19,4 +19,8 @@ public interface VideoLikeCountRepository extends JpaRepository<VideoLikeCount, 
             UPDATE video_like_counts SET like_count = like_count - 1
             WHERE video_id = :videoId AND like_count > 0""", nativeQuery = true)
     void decrement(UUID videoId);
+
+    @Modifying
+    @Query(value = "DELETE FROM video_like_counts WHERE video_id = :videoId", nativeQuery = true)
+    void deleteByVideoId(UUID videoId);
 }
