@@ -1,3 +1,26 @@
+x-galetube: &galetube
+  build: ./backend
+  image: galetube
+  restart: unless-stopped
+  env_file: .env
+  environment: &galetube-env
+    SPRING_PROFILES_ACTIVE: prod
+    DB_HOST: mysql
+    MYSQL_PORT: "3306"
+    RABBITMQ_HOST: rabbitmq
+    RABBITMQ_PORT: "5672"
+    S3_ENDPOINT: http://seaweedfs:8333
+    S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-8333}
+    WORKER_ENABLED: "true"
+    WORKER_CONCURRENCY: "1"
+  depends_on:
+    mysql:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+    seaweedfs:
+      condition: service_healthy
+
 services:
   mysql:
     image: mysql:8.4
@@ -56,29 +79,20 @@ services:
       timeout: 5s
       retries: 10
   app:
-    build: ./backend
-    image: galetube
+    <<: *galetube
     container_name: galetube-app
-    restart: unless-stopped
-    env_file: .env
     environment:
-      DB_HOST: mysql
-      MYSQL_PORT: "3306"
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      S3_ENDPOINT: http://seaweedfs:8333
-      S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-8333}
+      <<: *galetube-env
+      WORKER_ENABLED: "false"
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
     volumes:
       - app_logs:/app/logs
-    depends_on:
-      mysql:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      seaweedfs:
-        condition: service_healthy
+  worker:
+    <<: *galetube
+    environment:
+      <<: *galetube-env
+      SPRING_MAIN_WEB_APPLICATION_TYPE: none
 
 volumes:
   mysql_data:
