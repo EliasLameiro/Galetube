@@ -32,6 +32,11 @@ services:
       - "127.0.0.1:8888:8888"
     volumes:
       - seaweedfs_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
   rabbitmq:
     image: rabbitmq:4.3-management
     container_name: galetube-rabbitmq
@@ -50,8 +55,33 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  app:
+    build: ./backend
+    image: galetube
+    container_name: galetube-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: mysql
+      MYSQL_PORT: "3306"
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-8333}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    volumes:
+      - app_logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
 
 volumes:
   mysql_data:
   seaweedfs_data:
   rabbitmq_data:
+  app_logs:

@@ -39,12 +39,13 @@ private static final int S3_PORT = 8333;
     @Bean
     DynamicPropertyRegistrar storageProperties(@Qualifier("seaweedfs") GenericContainer<?> seaweedfs) {
         return registry -> {
-            registry.add("galetube.storage.endpoint",
-                () -> "http://" + seaweedfs.getHost() + ":" + seaweedfs.getMappedPort(S3_PORT));
+            String endpoint = "http://" + seaweedfs.getHost() + ":" + seaweedfs.getMappedPort(S3_PORT);
+            registry.add("galetube.storage.endpoint", () -> endpoint);
+            registry.add("galetube.storage.public-endpoint", () -> endpoint);
             registry.add("galetube.storage.access-key", () -> ACCESS_KEY);
             registry.add("galetube.storage.secret-key", () -> SECRET_KEY);
             registry.add("galetube.storage.bucket", () -> BUCKET);
-    };
+        };
     }
 
     @Bean 
