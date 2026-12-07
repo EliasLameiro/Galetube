@@ -35,7 +35,7 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/videos/mine").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/videos", "/api/videos/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/videos", "/api/videos/*", "/api/videos/*/likes").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users/*/avatar").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

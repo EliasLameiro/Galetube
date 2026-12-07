@@ -101,6 +101,11 @@ public class VideoService {
         return toResponse(findVisibleOrThrow(videoId, requester));
     }
 
+    @Transactional 
+    public void ensureVisible(UUID videoId, Requester requester) {
+        findVisibleOrThrow(videoId, requester);
+    }
+
     @Transactional(readOnly = true)
     public Page<VideoResponse> listPublic (Pageable pageable) {
         Page<Video> page = videoRepository.findByVisibilityAndStatus(Visibility.PUBLIC, VideoStatus.READY, pageable);
