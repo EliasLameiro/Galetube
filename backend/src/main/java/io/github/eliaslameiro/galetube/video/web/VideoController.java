@@ -15,6 +15,7 @@ import io.github.eliaslameiro.galetube.video.exception.VideoNotUploadingExceptio
 import io.github.eliaslameiro.galetube.video.service.VideoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -50,7 +51,7 @@ public class VideoController {
     }
 
     @GetMapping
-    public PageResponse<VideoResponse> list(@PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable){
+    public PageResponse<VideoResponse> list(@ParameterObject @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable){
         return PageResponse.from(videoService.listPublic(pageable));
     }
 
@@ -60,7 +61,7 @@ public class VideoController {
     }
 
     @GetMapping("/mine")
-    public PageResponse<VideoResponse> listMine(@PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
+    public PageResponse<VideoResponse> listMine(@ParameterObject @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
                                                 @AuthenticationPrincipal Requester requester) {
         return PageResponse.from(videoService.listMine(requester.id(), pageable));
     }
