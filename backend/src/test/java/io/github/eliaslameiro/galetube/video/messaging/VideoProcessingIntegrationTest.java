@@ -7,6 +7,8 @@ import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.VideoStatus;
 import io.github.eliaslameiro.galetube.video.domain.Visibility;
+import io.github.eliaslameiro.galetube.video.dto.VideoResponse;
+import io.github.eliaslameiro.galetube.video.service.VideoService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.URISyntaxException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -47,6 +52,11 @@ class VideoProcessingIntegrationTest {
     @Autowired
     private AmqpAdmin amqpAdmin;
 
+    @Autowired
+    private VideoService videoService;
+
+    private final HttpClient http = HttpClient.newHttpClient();
+
     private UUID videoId;
 
     @BeforeEach
@@ -62,9 +72,7 @@ class VideoProcessingIntegrationTest {
     @AfterEach
     void limpiar() {
         videoRepository.deleteById(videoId);
-        storageService.delete(Video.keyFor(videoId, "original"));
-        storageService.delete(Video.keyFor(videoId, "720p.mp4"));
-        storageService.delete(Video.keyFor(videoId, "thumbnail.jpg"));
+        storageService.deleteFolder(Video.folderFor(videoId));
     }
 
     @Test
@@ -84,6 +92,31 @@ class VideoProcessingIntegrationTest {
                 .get().extracting(StoredObject::contentType).isEqualTo("video/mp4");
         assertThat(storageService.find(listo.getThumbnailKey()))
                 .get().extracting(StoredObject::contentType).isEqualTo("image/jpeg");
+    }
+
+    @Test
+    void laApiDevuelveUrlsFirmadasConLasQueSePuedeVerElVideoATrozos() throws Exception {
+        subirOriginal(muestra());
+        publicarTrasCommit();
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+                assertThat(video().getStatus()).isEqualTo(VideoStatus.READY));
+        long tamano = storageService.find(Video.keyFor(videoId, "720p.mp4")).orElseThrow().sizeBytes();
+
+        VideoResponse respuesta = videoService.getById(videoId, null);
+
+        assertThat(respuesta.durationMs()).isEqualTo(2_000L);
+
+        HttpResponse<byte[]> miniatura = http.send(
+                HttpRequest.newBuilder(respuesta.thumbnailUrl()).build(), HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(miniatura.statusCode()).isEqualTo(200);
+        assertThat(miniatura.headers().firstValue("Content-Type")).hasValue("image/jpeg");
+
+        HttpResponse<byte[]> trozo = http.send(
+                HttpRequest.newBuilder(respuesta.playbackUrl()).header("Range", "bytes=100-199").build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(trozo.statusCode()).isEqualTo(206);
+        assertThat(trozo.headers().firstValue("Content-Range")).hasValue("bytes 100-199/" + tamano);
+        assertThat(trozo.body()).hasSize(100);
     }
 
     @Test

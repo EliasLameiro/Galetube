@@ -17,6 +17,7 @@ import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 
 import java.net.URI;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -50,12 +51,16 @@ public class StorageService {
     }
 
     public URI presignDownload(String key) {
+        return presignDownload(key, storageProperties.downloadUrlExpiration());
+    }
+
+    public URI presignDownload(String key, Duration expiration) {
         PresignedGetObjectRequest presigned = s3Presigner.presignGetObject(r -> r
-                .signatureDuration(storageProperties.downloadUrlExpiration())
-                .getObjectRequest(get -> get.bucket(storageProperties.bucket()).key(key)));
+            .signatureDuration(expiration)
+            .getObjectRequest(get -> get.bucket(storageProperties.bucket()).key(key)));
 
         return URI.create(presigned.url().toString());
-    }      
+    }    
 
     public Optional<StoredObject> find(String key) {
         try {

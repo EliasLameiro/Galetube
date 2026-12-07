@@ -74,7 +74,7 @@ class VideoServiceTest {
     private ApplicationEventPublisher events;
 
     private final VideoProperties videoProperties =
-            new VideoProperties(Set.of("video/mp4", "video/webm"), DataSize.ofMegabytes(100));
+            new VideoProperties(Set.of("video/mp4", "video/webm"), DataSize.ofMegabytes(100), Duration.ofHours(6));
 
     private VideoService videoService;
 
@@ -131,6 +131,35 @@ class VideoServiceTest {
         VideoResponse response = videoService.getById(videoId, dueno);
 
         assertThat(response.title()).isEqualTo("Titulo original");
+    }
+
+    @Test
+    void getByIdDeUnVideoListoFirmaLaMiniaturaYElVideoConCaducidadesDistintas() {
+        dadoUnVideo(videoCon(Visibility.PUBLIC));
+        dadoElAutor();
+        URI miniatura = URI.create("http://s3/miniatura-firmada");
+        URI reproduccion = URI.create("http://s3/video-firmado");
+        given(storageService.presignDownload("videos/" + videoId + "/thumbnail.jpg")).willReturn(miniatura);
+        given(storageService.presignDownload("videos/" + videoId + "/720p.mp4", Duration.ofHours(6))).willReturn(reproduccion);
+
+        VideoResponse response = videoService.getById(videoId, extrano);
+
+        assertThat(response.durationMs()).isEqualTo(10_000L);
+        assertThat(response.thumbnailUrl()).isEqualTo(miniatura);
+        assertThat(response.playbackUrl()).isEqualTo(reproduccion);
+    }
+
+    @Test
+    void getByIdDeUnVideoQueSeEstaSubiendoNoFirmaNada() {
+        dadoUnVideo(videoSubiendo(Visibility.PUBLIC));
+        dadoElAutor();
+
+        VideoResponse response = videoService.getById(videoId, dueno);
+
+        assertThat(response.durationMs()).isNull();
+        assertThat(response.thumbnailUrl()).isNull();
+        assertThat(response.playbackUrl()).isNull();
+        verifyNoInteractions(storageService);
     }
 
     @Test

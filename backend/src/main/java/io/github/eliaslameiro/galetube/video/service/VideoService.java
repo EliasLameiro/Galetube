@@ -32,6 +32,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -110,9 +111,7 @@ public class VideoService {
 
         Map<UUID, String> usernames = userService.getUsernamesByIds(ownerIds);
 
-        return page.map(video -> VideoResponse.from(
-                video, usernames.getOrDefault(video.getOwnerId(), AUTOR_DESCONOCIDO)
-        ));
+        return page.map(video -> toResponse(video, usernames.getOrDefault(video.getOwnerId(), AUTOR_DESCONOCIDO)));
     }
 
     @Transactional
@@ -152,7 +151,7 @@ public class VideoService {
 
         String username = userService.findUsernameById(ownerId).orElse(AUTOR_DESCONOCIDO);
 
-        return page.map(video -> VideoResponse.from(video, username));
+        return page.map(video -> toResponse(video, username)); 
     }
 
     private Video findVisibleOrThrow(UUID videoId, Requester requester) {
@@ -172,8 +171,18 @@ public class VideoService {
     }
 
     private VideoResponse toResponse(Video video) {
-        return VideoResponse.from(video,
-                userService.findUsernameById(video.getOwnerId()).orElse(AUTOR_DESCONOCIDO));
+        return toResponse(video, userService.findUsernameById(video.getOwnerId()).orElse(AUTOR_DESCONOCIDO));
+    }
+
+    private VideoResponse toResponse(Video video, String authorUsername) {
+        URI miniatura = video.getThumbnailKey() == null
+            ? null
+            : storageService.presignDownload(video.getThumbnailKey());
+        URI reproduccion = video.getPlaybackKey() == null
+            ? null
+            : storageService.presignDownload(video.getPlaybackKey(), videoProperties.playbackUrlExpiration());
+
+        return VideoResponse.from(video, authorUsername, miniatura, reproduccion);
     }
 
     private boolean esDueno(Video video, Requester requester) {
