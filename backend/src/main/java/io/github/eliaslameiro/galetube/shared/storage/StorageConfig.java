@@ -28,7 +28,7 @@ public class StorageConfig {
     @Bean 
     public S3Presigner s3Presigner(StorageProperties props) {
         return S3Presigner.builder()
-                .endpointOverride(props.endpoint())
+                .endpointOverride(props.publicEndpoint())
                 .region(Region.of(props.region()))
                 .credentialsProvider(credentials(props))
                 .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(props.pathStyleAccess()).build())

@@ -16,6 +16,9 @@ public record StorageProperties(
     @NotNull
     URI endpoint,
 
+    @NotNull
+    URI publicEndpoint,
+
     @NotBlank 
     String region,
 
