@@ -6,6 +6,7 @@ import io.github.eliaslameiro.galetube.video.config.SweepProperties;
 import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.VideoStatus;
+import io.github.eliaslameiro.galetube.video.event.VideoDeletedEvent;
 import io.github.eliaslameiro.galetube.video.messaging.VideoUploadedPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -75,6 +76,7 @@ public class VideoSweeper {
                 .ifPresent(video -> {
                     videoRepository.delete(video);
                     events.publishEvent(new StoredFolderDiscardedEvent(Video.folderFor(videoId)));
+                    events.publishEvent(new VideoDeletedEvent(videoId));
                     log.info("Borrada la subida abandonada del vídeo {}", videoId);
                 });
     }

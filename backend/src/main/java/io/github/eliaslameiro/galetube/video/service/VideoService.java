@@ -18,6 +18,7 @@ import io.github.eliaslameiro.galetube.video.dto.UpdateVideoRequest;
 import io.github.eliaslameiro.galetube.video.dto.UploadRequest;
 import io.github.eliaslameiro.galetube.video.dto.UploadResponse;
 import io.github.eliaslameiro.galetube.video.dto.VideoResponse;
+import io.github.eliaslameiro.galetube.video.event.VideoDeletedEvent;
 import io.github.eliaslameiro.galetube.video.exception.InvalidUploadException;
 import io.github.eliaslameiro.galetube.video.exception.VideoAccessDeniedException;
 import io.github.eliaslameiro.galetube.video.exception.VideoFileNotUploadedException;
@@ -101,6 +102,11 @@ public class VideoService {
         return toResponse(findVisibleOrThrow(videoId, requester));
     }
 
+    @Transactional 
+    public void ensureVisible(UUID videoId, Requester requester) {
+        findVisibleOrThrow(videoId, requester);
+    }
+
     @Transactional(readOnly = true)
     public Page<VideoResponse> listPublic (Pageable pageable) {
         Page<Video> page = videoRepository.findByVisibilityAndStatus(Visibility.PUBLIC, VideoStatus.READY, pageable);
@@ -142,6 +148,7 @@ public class VideoService {
 
         videoRepository.delete(video);
 
+        events.publishEvent(new VideoDeletedEvent(videoId));
         events.publishEvent(new StoredFolderDiscardedEvent(Video.folderFor(video.getId())));
     }
 

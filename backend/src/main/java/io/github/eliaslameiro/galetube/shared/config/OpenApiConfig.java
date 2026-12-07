@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
         info = @Info(
                 title = "Galetube API",
                 version = "v1",
-                description = "API de una plataforma de vídeos: usuarios, subida directa a S3, procesado con FFmpeg y reproducción por streaming"),
+                description = "API de una plataforma de vídeos con usuarios, subida directa a S3, procesado con FFmpeg y reproducción por streaming"),
         security = @SecurityRequirement(name = "bearer"))
 @SecurityScheme(name = "bearer", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 public class OpenApiConfig {

@@ -12,7 +12,7 @@ import java.time.Clock;
 
 @Configuration
 @EnableScheduling
-@EnableSchedulerLock(defaultLockAtMostFor = "PT30M")
+@EnableSchedulerLock(defaultLockAtMostFor = "PT30M") //Activa Shedlock
 public class SchedulingConfig {
 
     @Bean
