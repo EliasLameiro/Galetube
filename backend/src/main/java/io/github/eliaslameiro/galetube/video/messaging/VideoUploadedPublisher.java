@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.util.UUID;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -17,12 +19,17 @@ public class VideoUploadedPublisher {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onVideoUploaded(VideoUploadedEvent event) {
+        publish(event.videoId());
+    }
+
+    public void publish(UUID videoId) {
         try {
             rabbitTemplate.convertAndSend(
-                    VideoMessagingConfig.EXCHANGE, VideoMessagingConfig.UPLOADED_ROUTING_KEY, event);
+                    VideoMessagingConfig.EXCHANGE, VideoMessagingConfig.UPLOADED_ROUTING_KEY,
+                    new VideoUploadedEvent(videoId));
         } catch (AmqpException e) {
             log.warn("No se pudo publicar el vídeo {} para procesarlo; queda en PROCESSING hasta el barrido",
-                    event.videoId(), e);
+                    videoId, e);
         }
     }
 }

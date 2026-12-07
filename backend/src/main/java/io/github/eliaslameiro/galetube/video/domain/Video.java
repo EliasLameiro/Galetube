@@ -17,7 +17,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "videos", indexes = {
         @Index(name = "idx_videos_owner", columnList = "owner_id"),
-        @Index(name = "idx_videos_listing", columnList = "visibility, status, id")
+        @Index(name = "idx_videos_listing", columnList = "visibility, status, id"),
+        @Index(name = "idx_videos_sweep", columnList = "status, updated_at")
 })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
