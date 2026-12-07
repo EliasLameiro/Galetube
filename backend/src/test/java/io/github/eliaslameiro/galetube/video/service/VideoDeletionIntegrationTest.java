@@ -19,6 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,7 +52,7 @@ class VideoDeletionIntegrationTest {
         Video video = videoRepository.save(new Video(duenoId, "Para borrar", null, Visibility.PUBLIC));
         clave = video.prepareUpload();
         video.markAsProcessing("video/mp4", contenido.length);
-        video.markAsReady();
+        video.markAsReady(Duration.ofSeconds(10), "videos/x/720p.mp4", "videos/x/thumbnail.jpg");
         videoId = videoRepository.save(video).getId();
 
         PresignedUpload upload = storageService.presignUpload(clave, "video/mp4", contenido.length);

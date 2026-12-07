@@ -2,6 +2,8 @@ package io.github.eliaslameiro.galetube.shared.storage;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
@@ -11,6 +13,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequ
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 
 import java.net.URI;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -64,4 +67,17 @@ public class StorageService {
     public void delete(String key) {
         s3Client.deleteObject(r -> r.bucket(storageProperties.bucket()).key(key));
     }
-}
+
+    public void download(String key, Path destination) {
+        s3Client.getObject(r -> r.bucket(storageProperties.bucket()).key(key), destination);
+    }
+
+    public void upload(String key, Path origen, String contentType) {
+        s3Client.putObject(r -> r
+                    .bucket(storageProperties.bucket())
+                    .key(key)
+                    .contentType(contentType),
+            RequestBody.fromFile(origen));
+        }
+    }
+

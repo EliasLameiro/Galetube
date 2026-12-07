@@ -1,6 +1,8 @@
 package io.github.eliaslameiro.galetube.video.messaging;
 
 import io.github.eliaslameiro.galetube.TestcontainersConfiguration;
+import io.github.eliaslameiro.galetube.shared.storage.StorageService;
+import io.github.eliaslameiro.galetube.shared.storage.StoredObject;
 import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.VideoStatus;
@@ -8,13 +10,19 @@ import io.github.eliaslameiro.galetube.video.domain.Visibility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.AmqpAdmin;
+import org.springframework.amqp.core.QueueInformation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,10 +41,18 @@ class VideoProcessingIntegrationTest {
     @Autowired
     private VideoRepository videoRepository;
 
+    @Autowired
+    private StorageService storageService;
+
+    @Autowired
+    private AmqpAdmin amqpAdmin;
+
     private UUID videoId;
 
     @BeforeEach
     void unVideoProcesandose() {
+        amqpAdmin.purgeQueue(VideoMessagingConfig.PROCESSING_DLQ, false);
+
         Video video = videoRepository.save(new Video(UUID.randomUUID(), "Para procesar", null, Visibility.PUBLIC));
         video.prepareUpload();
         video.markAsProcessing("video/mp4", 1_000L);
@@ -46,15 +62,47 @@ class VideoProcessingIntegrationTest {
     @AfterEach
     void limpiar() {
         videoRepository.deleteById(videoId);
+        storageService.delete(Video.keyFor(videoId, "original"));
+        storageService.delete(Video.keyFor(videoId, "720p.mp4"));
+        storageService.delete(Video.keyFor(videoId, "thumbnail.jpg"));
     }
 
     @Test
-    void trasElCommitElWorkerDejaElVideoListo() {
-        transactionTemplate.executeWithoutResult(status ->
-                events.publishEvent(new VideoUploadedEvent(videoId)));
+    void elWorkerTranscodificaElVideoSubeLosResultadosYLoDejaListo() throws Exception {
+        subirOriginal(muestra());
 
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
-                assertThat(estado()).isEqualTo(VideoStatus.READY));
+        publicarTrasCommit();
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+                assertThat(video().getStatus()).isEqualTo(VideoStatus.READY));
+
+        Video listo = video();
+        assertThat(listo.getDurationMs()).isEqualTo(2_000L);
+        assertThat(listo.getPlaybackKey()).isEqualTo(Video.keyFor(videoId, "720p.mp4"));
+        assertThat(listo.getThumbnailKey()).isEqualTo(Video.keyFor(videoId, "thumbnail.jpg"));
+        assertThat(storageService.find(listo.getPlaybackKey()))
+                .get().extracting(StoredObject::contentType).isEqualTo("video/mp4");
+        assertThat(storageService.find(listo.getThumbnailKey()))
+                .get().extracting(StoredObject::contentType).isEqualTo("image/jpeg");
+    }
+
+    @Test
+    void siElFicheroNoEsUnVideoTrasLosReintentosQuedaFallidoYElMensajeEnLaDlq() throws Exception {
+        Path falso = Files.createTempFile("falso-", ".mp4");
+        Files.writeString(falso, "esto no es un video");
+        try {
+            subirOriginal(falso);
+        } finally {
+            Files.delete(falso);
+        }
+
+        publicarTrasCommit();
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+                assertThat(video().getStatus()).isEqualTo(VideoStatus.FAILED));
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                assertThat(mensajesEnLaDlq()).isEqualTo(1L));
+        assertThat(video().getPlaybackKey()).isNull();
     }
 
     @Test
@@ -65,10 +113,28 @@ class VideoProcessingIntegrationTest {
         });
 
         await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(3)).untilAsserted(() ->
-                assertThat(estado()).isEqualTo(VideoStatus.PROCESSING));
+                assertThat(video().getStatus()).isEqualTo(VideoStatus.PROCESSING));
     }
 
-    private VideoStatus estado() {
-        return videoRepository.findById(videoId).orElseThrow().getStatus();
+    private void subirOriginal(Path fichero) {
+        storageService.upload(Video.keyFor(videoId, "original"), fichero, "video/mp4");
+    }
+
+    private void publicarTrasCommit() {
+        transactionTemplate.executeWithoutResult(status ->
+                events.publishEvent(new VideoUploadedEvent(videoId)));
+    }
+
+    private Video video() {
+        return videoRepository.findById(videoId).orElseThrow();
+    }
+
+    private long mensajesEnLaDlq() {
+        QueueInformation info = amqpAdmin.getQueueInfo(VideoMessagingConfig.PROCESSING_DLQ);
+        return info == null ? 0 : info.getMessageCount();
+    }
+
+    private Path muestra() throws URISyntaxException {
+        return Path.of(Objects.requireNonNull(getClass().getResource("/videos/muestra.mp4")).toURI());
     }
 }

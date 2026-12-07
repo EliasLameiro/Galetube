@@ -10,6 +10,7 @@ import org.hibernate.annotations.UuidGenerator;
 
 import io.github.eliaslameiro.galetube.video.exception.VideoNotUploadingException;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -57,14 +58,23 @@ public class Video {
     @UpdateTimestamp
     @Column(nullable = false)
     private Instant updatedAt;
-    
 
+    private Long durationMs;
+
+    private String playbackKey;
+
+    private String thumbnailKey;
+    
     public Video(UUID ownerId, String title, String description, Visibility visibility) {
         this.ownerId = ownerId;
         this.title = title.trim();
         changeDescription(description);
         this.visibility = visibility;
         this.status = VideoStatus.UPLOADING;
+    }
+
+    public static String keyFor(UUID videoId, String fichero) {
+        return "videos/" + videoId + "/" + fichero;
     }
 
     public void rename(String newTitle) {
@@ -83,7 +93,7 @@ public class Video {
     public String prepareUpload() {
         requireUploading();
         if (storageKey == null) {
-            storageKey = "videos/" + id + "/original";
+            storageKey = keyFor(id, "original");
         }
         return storageKey;
     }
@@ -95,12 +105,16 @@ public class Video {
         this.status = VideoStatus.PROCESSING;
     }
 
-    public void markAsReady() {
+    public void markAsReady(Duration duration, String playbackKey, String thumbnailKey) {
         if (this.status != VideoStatus.PROCESSING) {
             throw new IllegalStateException("El vídeo " + id + " no está siendo procesado, está " + status);
         }
+        this.durationMs = duration.toMillis();
+        this.playbackKey = playbackKey;
+        this.thumbnailKey = thumbnailKey;
         this.status = VideoStatus.READY;
     }
+    
     public void markAsFailed() {
         if (this.status != VideoStatus.PROCESSING) {
             throw new IllegalStateException("El vídeo " + id + " no está siendo procesado, está " + status);

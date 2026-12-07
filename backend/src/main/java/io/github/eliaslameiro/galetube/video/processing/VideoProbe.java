@@ -22,10 +22,10 @@ public class VideoProbe {
     public VideoMetadata probe(Path video) {
         List<String> comando = List.of(
                 properties.ffprobePath(),
-                "-v", "error",
-                "-select_streams", "v:0",
-                "-show_entries", "stream=width,height:format=duration",
-                "-of", "json",
+                "-v", "error", // Solo mostrar errores
+                "-select_streams", "v:0", // Seleccionar la primera pista de vídeo
+                "-show_entries", "stream=width,height:format=duration", // Mostrar ancho, alto y duración
+                "-of", "json", // Salida en formato JSON
                 video.toString());
 
         FfprobeOutput salida = leer(commandRunner.run(comando, properties.probeTimeout()));

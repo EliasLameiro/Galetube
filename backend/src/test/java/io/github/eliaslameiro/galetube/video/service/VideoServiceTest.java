@@ -42,6 +42,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.util.unit.DataSize;
 
 import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -100,7 +101,7 @@ class VideoServiceTest {
         Video video = videoSubiendo(visibility);
         video.prepareUpload();
         video.markAsProcessing("video/mp4", 1_000L);
-        video.markAsReady();
+        video.markAsReady(Duration.ofSeconds(10), "videos/" + videoId + "/720p.mp4", "videos/" + videoId + "/thumbnail.jpg");
         return video;
     }
 
@@ -529,7 +530,7 @@ class VideoServiceTest {
         Video video = videoSubiendo(Visibility.PUBLIC);
         video.prepareUpload();
         video.markAsProcessing("video/mp4", 1_000L);
-        video.markAsReady();
+        video.markAsReady(Duration.ofSeconds(10), "videos/" + videoId + "/720p.mp4", "videos/" + videoId + "/thumbnail.jpg");
         dadoUnVideo(video);
 
         assertThatThrownBy(() -> videoService.renewUploadUrl(videoId, dueno, new UploadRequest("video/mp4", 1_000L)))

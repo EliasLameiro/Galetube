@@ -3,6 +3,7 @@ package io.github.eliaslameiro.galetube.video.domain;
 import io.github.eliaslameiro.galetube.video.exception.VideoNotUploadingException;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,31 +52,46 @@ class VideoTest {
     }
 
     @Test
-    void markAsReadyDeUnVideoProcesandoseLoDejaListo() {
+    void markAsReadyDeUnVideoProcesandoseLoDejaListoConElResultadoDelProcesado() {
         Video video = videoProcesando();
 
-        video.markAsReady();
+        video.markAsReady(Duration.ofMillis(12_345), "videos/x/720p.mp4", "videos/x/thumbnail.jpg");
 
         assertThat(video.getStatus()).isEqualTo(VideoStatus.READY);
+        assertThat(video.getDurationMs()).isEqualTo(12_345L);
+        assertThat(video.getPlaybackKey()).isEqualTo("videos/x/720p.mp4");
+        assertThat(video.getThumbnailKey()).isEqualTo("videos/x/thumbnail.jpg");
     }
 
     @Test
     void markAsReadyDeUnVideoQueSeEstaSubiendoLanzaIllegalStateYSigueSubiendo() {
         Video video = videoSubiendo();
 
-        assertThatThrownBy(video::markAsReady)
+        assertThatThrownBy(() -> marcarListo(video))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(video.getStatus()).isEqualTo(VideoStatus.UPLOADING);
+        assertThat(video.getPlaybackKey()).isNull();
     }
 
     @Test
     void markAsReadyDosVecesLanzaIllegalState() {
         Video video = videoProcesando();
-        video.markAsReady();
+        marcarListo(video);
 
-        assertThatThrownBy(video::markAsReady)
+        assertThatThrownBy(() -> marcarListo(video))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void keyForAgrupaTodosLosFicherosDeUnVideoBajoSuPrefijo() {
+        UUID videoId = UUID.randomUUID();
+
+        assertThat(Video.keyFor(videoId, "720p.mp4")).isEqualTo("videos/" + videoId + "/720p.mp4");
+    }
+
+    private void marcarListo(Video video) {
+        video.markAsReady(Duration.ofSeconds(5), "videos/x/720p.mp4", "videos/x/thumbnail.jpg");
     }
 
     @Test
