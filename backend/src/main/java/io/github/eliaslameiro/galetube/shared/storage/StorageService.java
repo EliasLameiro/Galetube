@@ -11,9 +11,13 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -74,10 +78,33 @@ public class StorageService {
 
     public void upload(String key, Path origen, String contentType) {
         s3Client.putObject(r -> r
-                    .bucket(storageProperties.bucket())
-                    .key(key)
-                    .contentType(contentType),
-            RequestBody.fromFile(origen));
-        }
+                        .bucket(storageProperties.bucket())
+                        .key(key)
+                        .contentType(contentType),
+                RequestBody.fromFile(origen));
     }
 
+    public void deleteFolder(String prefix) {
+        for (ListObjectsV2Response pagina : s3Client.listObjectsV2Paginator(r -> r
+                .bucket(storageProperties.bucket())
+                .prefix(prefix))) { //Obtener todas las páginas de resultados de la lista de objetos con el prefijo dado
+
+            List<ObjectIdentifier> claves = pagina.contents().stream()
+                    .map(objeto -> ObjectIdentifier.builder().key(objeto.key()).build())
+                    .toList(); // Crear una lista de identificadores de objetos a partir de los objetos listados en la página
+
+            if (claves.isEmpty()) {
+                continue;
+            }
+
+            DeleteObjectsResponse respuesta = s3Client.deleteObjects(r -> r
+                    .bucket(storageProperties.bucket())
+                    .delete(d -> d.objects(claves).quiet(true)));
+
+            if (respuesta.hasErrors() && !respuesta.errors().isEmpty()) {
+                throw new IllegalStateException("No se pudieron borrar " + respuesta.errors().size()
+                        + " ficheros de " + prefix + ": " + respuesta.errors().getFirst().message());
+            }
+        }
+    }
+}

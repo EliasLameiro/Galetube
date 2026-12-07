@@ -73,8 +73,12 @@ public class Video {
         this.status = VideoStatus.UPLOADING;
     }
 
+    public static String folderFor(UUID videoId) {
+        return "videos/" + videoId + "/";
+    }
+
     public static String keyFor(UUID videoId, String fichero) {
-        return "videos/" + videoId + "/" + fichero;
+        return folderFor(videoId) + fichero;
     }
 
     public void rename(String newTitle) {

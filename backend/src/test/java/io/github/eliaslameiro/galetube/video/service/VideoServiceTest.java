@@ -5,7 +5,7 @@ import io.github.eliaslameiro.galetube.shared.security.Role;
 import io.github.eliaslameiro.galetube.shared.storage.PresignedUpload;
 import io.github.eliaslameiro.galetube.shared.storage.StorageService;
 import io.github.eliaslameiro.galetube.shared.storage.StoredObject;
-import io.github.eliaslameiro.galetube.shared.storage.StoredFileDiscardedEvent;
+import io.github.eliaslameiro.galetube.shared.storage.StoredFolderDiscardedEvent;
 import io.github.eliaslameiro.galetube.video.messaging.VideoUploadedEvent;
 import io.github.eliaslameiro.galetube.user.service.UserService;
 import io.github.eliaslameiro.galetube.video.config.VideoProperties;
@@ -625,21 +625,21 @@ class VideoServiceTest {
     }
 
     @Test
-    void deleteAvisaDeQueHayQueBorrarSuFichero() {
+    void deleteAvisaDeQueHayQueBorrarTodaSuCarpeta() {
         dadoUnVideo(videoCon(Visibility.PUBLIC));
 
         videoService.delete(videoId, dueno);
 
-        verify(events).publishEvent(new StoredFileDiscardedEvent("videos/" + videoId + "/original"));
+        verify(events).publishEvent(new StoredFolderDiscardedEvent("videos/" + videoId + "/"));
     }
 
     @Test
-    void deleteDeUnVideoSinFicheroNoAvisaDeNada() {
+    void deleteDeUnVideoSinFicherosTambienDescartaSuCarpeta() {
         dadoUnVideo(videoSubiendo(Visibility.PUBLIC));
 
         videoService.delete(videoId, dueno);
 
-        verifyNoInteractions(events);
+        verify(events).publishEvent(new StoredFolderDiscardedEvent("videos/" + videoId + "/"));
     }
 
     @Test

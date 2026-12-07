@@ -1,7 +1,7 @@
 package io.github.eliaslameiro.galetube.video.service;
 
 import io.github.eliaslameiro.galetube.shared.storage.StorageService;
-import io.github.eliaslameiro.galetube.shared.storage.StoredFileDiscardedEvent;
+import io.github.eliaslameiro.galetube.shared.storage.StoredFolderDiscardedEvent;
 import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.VideoStatus;
@@ -106,8 +106,7 @@ public class VideoProcessingService {
 
         if (encontrado.isEmpty()) {
             log.info("El vídeo {} se borró mientras se procesaba; se descartan sus ficheros generados", videoId);
-            events.publishEvent(new StoredFileDiscardedEvent(claveVideo));
-            events.publishEvent(new StoredFileDiscardedEvent(claveMiniatura));
+            events.publishEvent(new StoredFolderDiscardedEvent(Video.folderFor(videoId)));
             return;
         }
 

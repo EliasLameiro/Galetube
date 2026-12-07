@@ -5,7 +5,7 @@ import io.github.eliaslameiro.galetube.shared.security.Requester;
 import io.github.eliaslameiro.galetube.shared.storage.PresignedUpload;
 import io.github.eliaslameiro.galetube.shared.storage.StorageService;
 import io.github.eliaslameiro.galetube.shared.storage.StoredObject;
-import io.github.eliaslameiro.galetube.shared.storage.StoredFileDiscardedEvent;
+import io.github.eliaslameiro.galetube.shared.storage.StoredFolderDiscardedEvent;
 import io.github.eliaslameiro.galetube.user.service.UserService;
 import io.github.eliaslameiro.galetube.video.config.VideoProperties;
 import io.github.eliaslameiro.galetube.video.domain.Video;
@@ -143,9 +143,7 @@ public class VideoService {
 
         videoRepository.delete(video);
 
-        if (video.getStorageKey() != null) {
-            events.publishEvent(new StoredFileDiscardedEvent(video.getStorageKey()));
-        }
+        events.publishEvent(new StoredFolderDiscardedEvent(Video.folderFor(video.getId())));
     }
 
     @Transactional(readOnly = true)
