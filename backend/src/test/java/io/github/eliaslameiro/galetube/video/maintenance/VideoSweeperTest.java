@@ -1,5 +1,6 @@
 package io.github.eliaslameiro.galetube.video.maintenance;
 
+import io.github.eliaslameiro.galetube.shared.storage.StorageService;
 import io.github.eliaslameiro.galetube.video.config.SweepProperties;
 import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
@@ -17,10 +18,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -30,6 +35,7 @@ class VideoSweeperTest {
 
     private final VideoRepository videoRepository = mock(VideoRepository.class);
     private final VideoUploadedPublisher publisher = mock(VideoUploadedPublisher.class);
+    private final StorageService storageService = mock(StorageService.class);
 
     private VideoSweeper sweeper;
 
@@ -40,6 +46,7 @@ class VideoSweeperTest {
                 publisher,
                 mock(TransactionTemplate.class),
                 mock(ApplicationEventPublisher.class),
+                storageService,
                 new SweepProperties("0 */15 * * * *", Duration.ofHours(3), Duration.ofHours(24)),
                 Clock.fixed(AHORA, ZoneOffset.UTC));
     }
@@ -73,5 +80,30 @@ class VideoSweeperTest {
 
         verify(videoRepository).findTop100ByStatusAndUpdatedAtBefore(
                 VideoStatus.UPLOADING, Instant.parse("2026-12-06T12:00:00Z"));
+    }
+
+    @Test
+    void soloBorraLasCarpetasCuyoVideoYaNoExiste() {
+        UUID vivo = UUID.randomUUID();
+        UUID huerfano = UUID.randomUUID();
+        given(storageService.listFolders("videos/")).willReturn(List.of(
+                Video.folderFor(vivo), Video.folderFor(huerfano), "videos/no-es-un-uuid/"));
+        given(videoRepository.findExistingIds(anyCollection())).willReturn(Set.of(vivo));
+
+        sweeper.borrarCarpetasHuerfanas();
+
+        verify(storageService).deleteFolder(Video.folderFor(huerfano));
+        verify(storageService, never()).deleteFolder(Video.folderFor(vivo));
+        verify(storageService, never()).deleteFolder("videos/no-es-un-uuid/");
+    }
+
+    @Test
+    void sinCarpetasNoConsultaLaBaseDeDatos() {
+        given(storageService.listFolders("videos/")).willReturn(List.of());
+
+        sweeper.borrarCarpetasHuerfanas();
+
+        verify(storageService, never()).deleteFolder(anyString());
+        verifyNoInteractions(videoRepository);
     }
 }

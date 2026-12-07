@@ -12,6 +12,7 @@ import io.github.eliaslameiro.galetube.video.exception.VideoNotUploadingExceptio
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Entity
@@ -74,8 +75,21 @@ public class Video {
         this.status = VideoStatus.UPLOADING;
     }
 
+    public static final String FOLDERS_ROOT = "videos/";
+
     public static String folderFor(UUID videoId) {
-        return "videos/" + videoId + "/";
+        return FOLDERS_ROOT + videoId + "/";
+    }
+
+    public static Optional<UUID> idFromFolder(String folder) {
+        if (!folder.startsWith(FOLDERS_ROOT) || !folder.endsWith("/")) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(UUID.fromString(folder.substring(FOLDERS_ROOT.length(), folder.length() - 1)));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     public static String keyFor(UUID videoId, String fichero) {

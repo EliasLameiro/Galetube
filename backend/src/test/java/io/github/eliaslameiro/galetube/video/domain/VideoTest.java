@@ -101,4 +101,18 @@ class VideoTest {
         assertThatThrownBy(video::prepareUpload)
                 .isInstanceOf(VideoNotUploadingException.class);
     }
+
+    @Test
+    void idFromFolderRecuperaElIdDeLaCarpetaDeUnVideo() {
+        UUID id = UUID.randomUUID();
+
+        assertThat(Video.idFromFolder(Video.folderFor(id))).hasValue(id);
+    }
+
+    @Test
+    void idFromFolderIgnoraLoQueNoEsUnaCarpetaDeVideo() {
+        assertThat(Video.idFromFolder("videos/no-es-un-uuid/")).isEmpty();
+        assertThat(Video.idFromFolder("avatars/" + UUID.randomUUID() + "/")).isEmpty();
+        assertThat(Video.idFromFolder("videos/" + UUID.randomUUID())).isEmpty();
+    }
 }

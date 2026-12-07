@@ -7,6 +7,7 @@ import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.VideoStatus;
 import io.github.eliaslameiro.galetube.video.domain.Visibility;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -42,6 +43,12 @@ class VideoSweeperIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     private final List<UUID> creados = new ArrayList<>();
+
+    @BeforeEach
+    @AfterEach
+    void liberarElBloqueo() {
+        jdbcTemplate.update("UPDATE shedlock SET lock_until = UTC_TIMESTAMP(3) - INTERVAL 1 SECOND");
+    }
 
     @AfterEach
     void limpiar() {
@@ -109,6 +116,50 @@ class VideoSweeperIntegrationTest {
 
         await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(3)).untilAsserted(() ->
                 assertThat(estado(procesando)).isEqualTo(VideoStatus.PROCESSING));
+    }
+
+    @Test
+    void borraLaCarpetaDeUnVideoQueYaNoExisteYRespetaLaDeUnoVivo() throws Exception {
+        UUID vivo = videoSubiendo();
+        UUID huerfano = UUID.randomUUID();
+        creados.add(huerfano);
+        subir(Video.keyFor(vivo, "original"), ficheroCualquiera());
+        subir(Video.keyFor(huerfano, "original"), ficheroCualquiera());
+        subir(Video.keyFor(huerfano, "720p.mp4"), ficheroCualquiera());
+
+        sweeper.borrarCarpetasHuerfanas();
+
+        assertThat(storageService.find(Video.keyFor(vivo, "original"))).isPresent();
+        assertThat(storageService.find(Video.keyFor(huerfano, "original"))).isEmpty();
+        assertThat(storageService.find(Video.keyFor(huerfano, "720p.mp4"))).isEmpty();
+    }
+
+    @Test
+    void elBarridoCompletoDejaElBloqueoRegistradoEnLaBaseDeDatos() {
+        sweeper.sweep();
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM shedlock WHERE name = 'videoSweeper' AND lock_until > UTC_TIMESTAMP(3)", Integer.class))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void siOtraInstanciaTieneElBloqueoNoSeEjecuta() throws Exception {
+        UUID abandonado = videoSubiendo();
+        envejecer(abandonado, 25);
+        jdbcTemplate.update("""
+                INSERT INTO shedlock (name, lock_until, locked_at, locked_by)
+                VALUES ('videoSweeper', UTC_TIMESTAMP(3) + INTERVAL 10 MINUTE, UTC_TIMESTAMP(3), 'otra-instancia')
+                ON DUPLICATE KEY UPDATE lock_until = VALUES(lock_until), locked_by = VALUES(locked_by)""");
+
+        sweeper.sweep();
+
+        assertThat(videoRepository.findById(abandonado)).isPresent();
+
+        liberarElBloqueo();
+        sweeper.sweep();
+
+        assertThat(videoRepository.findById(abandonado)).isEmpty();
     }
 
     private UUID videoSubiendo() {
