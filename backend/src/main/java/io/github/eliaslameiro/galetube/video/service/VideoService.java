@@ -5,7 +5,7 @@ import io.github.eliaslameiro.galetube.shared.security.Requester;
 import io.github.eliaslameiro.galetube.shared.storage.PresignedUpload;
 import io.github.eliaslameiro.galetube.shared.storage.StorageService;
 import io.github.eliaslameiro.galetube.shared.storage.StoredObject;
-import io.github.eliaslameiro.galetube.shared.storage.StoredFileDiscardedEvent;
+import io.github.eliaslameiro.galetube.shared.storage.StoredFolderDiscardedEvent;
 import io.github.eliaslameiro.galetube.user.service.UserService;
 import io.github.eliaslameiro.galetube.video.config.VideoProperties;
 import io.github.eliaslameiro.galetube.video.domain.Video;
@@ -22,6 +22,7 @@ import io.github.eliaslameiro.galetube.video.exception.InvalidUploadException;
 import io.github.eliaslameiro.galetube.video.exception.VideoAccessDeniedException;
 import io.github.eliaslameiro.galetube.video.exception.VideoFileNotUploadedException;
 import io.github.eliaslameiro.galetube.video.exception.VideoNotFoundException;
+import io.github.eliaslameiro.galetube.video.messaging.VideoUploadedEvent;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -87,7 +89,8 @@ public class VideoService {
                 .flatMap(storageService::find)
                 .orElseThrow(() -> new VideoFileNotUploadedException(videoId));
 
-        video.markAsReady(stored.contentType(), stored.sizeBytes());
+        video.markAsProcessing(stored.contentType(), stored.sizeBytes());
+        events.publishEvent(new VideoUploadedEvent(video.getId()));
 
         videoRepository.flush();
         return toResponse(video);
@@ -108,9 +111,7 @@ public class VideoService {
 
         Map<UUID, String> usernames = userService.getUsernamesByIds(ownerIds);
 
-        return page.map(video -> VideoResponse.from(
-                video, usernames.getOrDefault(video.getOwnerId(), AUTOR_DESCONOCIDO)
-        ));
+        return page.map(video -> toResponse(video, usernames.getOrDefault(video.getOwnerId(), AUTOR_DESCONOCIDO)));
     }
 
     @Transactional
@@ -141,9 +142,7 @@ public class VideoService {
 
         videoRepository.delete(video);
 
-        if (video.getStorageKey() != null) {
-            events.publishEvent(new StoredFileDiscardedEvent(video.getStorageKey()));
-        }
+        events.publishEvent(new StoredFolderDiscardedEvent(Video.folderFor(video.getId())));
     }
 
     @Transactional(readOnly = true)
@@ -152,7 +151,7 @@ public class VideoService {
 
         String username = userService.findUsernameById(ownerId).orElse(AUTOR_DESCONOCIDO);
 
-        return page.map(video -> VideoResponse.from(video, username));
+        return page.map(video -> toResponse(video, username)); 
     }
 
     private Video findVisibleOrThrow(UUID videoId, Requester requester) {
@@ -172,8 +171,18 @@ public class VideoService {
     }
 
     private VideoResponse toResponse(Video video) {
-        return VideoResponse.from(video,
-                userService.findUsernameById(video.getOwnerId()).orElse(AUTOR_DESCONOCIDO));
+        return toResponse(video, userService.findUsernameById(video.getOwnerId()).orElse(AUTOR_DESCONOCIDO));
+    }
+
+    private VideoResponse toResponse(Video video, String authorUsername) {
+        URI miniatura = video.getThumbnailKey() == null
+            ? null
+            : storageService.presignDownload(video.getThumbnailKey());
+        URI reproduccion = video.getPlaybackKey() == null
+            ? null
+            : storageService.presignDownload(video.getPlaybackKey(), videoProperties.playbackUrlExpiration());
+
+        return VideoResponse.from(video, authorUsername, miniatura, reproduccion);
     }
 
     private boolean esDueno(Video video, Requester requester) {

@@ -5,7 +5,8 @@ import io.github.eliaslameiro.galetube.shared.security.Role;
 import io.github.eliaslameiro.galetube.shared.storage.PresignedUpload;
 import io.github.eliaslameiro.galetube.shared.storage.StorageService;
 import io.github.eliaslameiro.galetube.shared.storage.StoredObject;
-import io.github.eliaslameiro.galetube.shared.storage.StoredFileDiscardedEvent;
+import io.github.eliaslameiro.galetube.shared.storage.StoredFolderDiscardedEvent;
+import io.github.eliaslameiro.galetube.video.messaging.VideoUploadedEvent;
 import io.github.eliaslameiro.galetube.user.service.UserService;
 import io.github.eliaslameiro.galetube.video.config.VideoProperties;
 import io.github.eliaslameiro.galetube.video.domain.Video;
@@ -41,6 +42,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.util.unit.DataSize;
 
 import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -72,7 +74,7 @@ class VideoServiceTest {
     private ApplicationEventPublisher events;
 
     private final VideoProperties videoProperties =
-            new VideoProperties(Set.of("video/mp4", "video/webm"), DataSize.ofMegabytes(100));
+            new VideoProperties(Set.of("video/mp4", "video/webm"), DataSize.ofMegabytes(100), Duration.ofHours(6));
 
     private VideoService videoService;
 
@@ -98,7 +100,8 @@ class VideoServiceTest {
     private Video videoCon(Visibility visibility) {
         Video video = videoSubiendo(visibility);
         video.prepareUpload();
-        video.markAsReady("video/mp4", 1_000L);
+        video.markAsProcessing("video/mp4", 1_000L);
+        video.markAsReady(Duration.ofSeconds(10), "videos/" + videoId + "/720p.mp4", "videos/" + videoId + "/thumbnail.jpg");
         return video;
     }
 
@@ -128,6 +131,35 @@ class VideoServiceTest {
         VideoResponse response = videoService.getById(videoId, dueno);
 
         assertThat(response.title()).isEqualTo("Titulo original");
+    }
+
+    @Test
+    void getByIdDeUnVideoListoFirmaLaMiniaturaYElVideoConCaducidadesDistintas() {
+        dadoUnVideo(videoCon(Visibility.PUBLIC));
+        dadoElAutor();
+        URI miniatura = URI.create("http://s3/miniatura-firmada");
+        URI reproduccion = URI.create("http://s3/video-firmado");
+        given(storageService.presignDownload("videos/" + videoId + "/thumbnail.jpg")).willReturn(miniatura);
+        given(storageService.presignDownload("videos/" + videoId + "/720p.mp4", Duration.ofHours(6))).willReturn(reproduccion);
+
+        VideoResponse response = videoService.getById(videoId, extrano);
+
+        assertThat(response.durationMs()).isEqualTo(10_000L);
+        assertThat(response.thumbnailUrl()).isEqualTo(miniatura);
+        assertThat(response.playbackUrl()).isEqualTo(reproduccion);
+    }
+
+    @Test
+    void getByIdDeUnVideoQueSeEstaSubiendoNoFirmaNada() {
+        dadoUnVideo(videoSubiendo(Visibility.PUBLIC));
+        dadoElAutor();
+
+        VideoResponse response = videoService.getById(videoId, dueno);
+
+        assertThat(response.durationMs()).isNull();
+        assertThat(response.thumbnailUrl()).isNull();
+        assertThat(response.playbackUrl()).isNull();
+        verifyNoInteractions(storageService);
     }
 
     @Test
@@ -526,7 +558,8 @@ class VideoServiceTest {
     void renewUploadUrlDeUnVideoYaListoLanzaNotUploading() {
         Video video = videoSubiendo(Visibility.PUBLIC);
         video.prepareUpload();
-        video.markAsReady("video/mp4", 1_000L);
+        video.markAsProcessing("video/mp4", 1_000L);
+        video.markAsReady(Duration.ofSeconds(10), "videos/" + videoId + "/720p.mp4", "videos/" + videoId + "/thumbnail.jpg");
         dadoUnVideo(video);
 
         assertThatThrownBy(() -> videoService.renewUploadUrl(videoId, dueno, new UploadRequest("video/mp4", 1_000L)))
@@ -536,7 +569,7 @@ class VideoServiceTest {
     }
 
     @Test
-    void completeUploadConElFicheroEnElAlmacenamientoLoMarcaListoConLosDatosQueDiceS3() {
+    void completeUploadConElFicheroEnElAlmacenamientoLoPasaAProcesandoConLosDatosQueDiceS3() {
         Video video = videoSubiendo(Visibility.PUBLIC);
         video.prepareUpload();
         dadoUnVideo(video);
@@ -545,10 +578,11 @@ class VideoServiceTest {
 
         VideoResponse response = videoService.completeUpload(videoId, dueno);
 
-        assertThat(response.status()).isEqualTo(VideoStatus.READY);
+        assertThat(response.status()).isEqualTo(VideoStatus.PROCESSING);
         assertThat(video.getContentType()).isEqualTo("video/webm");
         assertThat(video.getSizeBytes()).isEqualTo(999L);
         verify(videoRepository).flush();
+        verify(events).publishEvent(new VideoUploadedEvent(videoId));
     }
 
     @Test
@@ -562,6 +596,7 @@ class VideoServiceTest {
                 .isInstanceOf(VideoFileNotUploadedException.class);
 
         assertThat(video.getStatus()).isEqualTo(VideoStatus.UPLOADING);
+        verifyNoInteractions(events);
     }
 
     @Test
@@ -619,21 +654,21 @@ class VideoServiceTest {
     }
 
     @Test
-    void deleteAvisaDeQueHayQueBorrarSuFichero() {
+    void deleteAvisaDeQueHayQueBorrarTodaSuCarpeta() {
         dadoUnVideo(videoCon(Visibility.PUBLIC));
 
         videoService.delete(videoId, dueno);
 
-        verify(events).publishEvent(new StoredFileDiscardedEvent("videos/" + videoId + "/original"));
+        verify(events).publishEvent(new StoredFolderDiscardedEvent("videos/" + videoId + "/"));
     }
 
     @Test
-    void deleteDeUnVideoSinFicheroNoAvisaDeNada() {
+    void deleteDeUnVideoSinFicherosTambienDescartaSuCarpeta() {
         dadoUnVideo(videoSubiendo(Visibility.PUBLIC));
 
         videoService.delete(videoId, dueno);
 
-        verifyNoInteractions(events);
+        verify(events).publishEvent(new StoredFolderDiscardedEvent("videos/" + videoId + "/"));
     }
 
     @Test

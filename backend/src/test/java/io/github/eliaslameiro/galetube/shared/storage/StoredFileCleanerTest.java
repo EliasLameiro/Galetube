@@ -36,4 +36,19 @@ class StoredFileCleanerTest {
 
         assertThatCode(() -> cleaner.onStoredFileDiscarded(evento)).doesNotThrowAnyException();
     }
+
+    @Test
+    void borraLaCarpetaDescartada() {
+        cleaner.onStoredFolderDiscarded(new StoredFolderDiscardedEvent("videos/abc/"));
+
+        verify(storageService).deleteFolder("videos/abc/");
+    }
+
+    @Test
+    void siFallaElBorradoDeLaCarpetaNoPropagaLaExcepcion() {
+        willThrow(SdkClientException.create("SeaweedFS caído")).given(storageService).deleteFolder("videos/abc/");
+
+        assertThatCode(() -> cleaner.onStoredFolderDiscarded(new StoredFolderDiscardedEvent("videos/abc/")))
+                .doesNotThrowAnyException();
+    }
 }

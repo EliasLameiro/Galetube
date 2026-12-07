@@ -10,13 +10,16 @@ import org.hibernate.annotations.UuidGenerator;
 
 import io.github.eliaslameiro.galetube.video.exception.VideoNotUploadingException;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Entity
 @Table(name = "videos", indexes = {
         @Index(name = "idx_videos_owner", columnList = "owner_id"),
-        @Index(name = "idx_videos_listing", columnList = "visibility, status, id")
+        @Index(name = "idx_videos_listing", columnList = "visibility, status, id"),
+        @Index(name = "idx_videos_sweep", columnList = "status, updated_at")
 })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -57,14 +60,40 @@ public class Video {
     @UpdateTimestamp
     @Column(nullable = false)
     private Instant updatedAt;
-    
 
+    private Long durationMs;
+
+    private String playbackKey;
+
+    private String thumbnailKey;
+    
     public Video(UUID ownerId, String title, String description, Visibility visibility) {
         this.ownerId = ownerId;
         this.title = title.trim();
         changeDescription(description);
         this.visibility = visibility;
         this.status = VideoStatus.UPLOADING;
+    }
+
+    public static final String FOLDERS_ROOT = "videos/";
+
+    public static String folderFor(UUID videoId) {
+        return FOLDERS_ROOT + videoId + "/";
+    }
+
+    public static Optional<UUID> idFromFolder(String folder) {
+        if (!folder.startsWith(FOLDERS_ROOT) || !folder.endsWith("/")) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(UUID.fromString(folder.substring(FOLDERS_ROOT.length(), folder.length() - 1)));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    public static String keyFor(UUID videoId, String fichero) {
+        return folderFor(videoId) + fichero;
     }
 
     public void rename(String newTitle) {
@@ -83,16 +112,33 @@ public class Video {
     public String prepareUpload() {
         requireUploading();
         if (storageKey == null) {
-            storageKey = "videos/" + id + "/original";
+            storageKey = keyFor(id, "original");
         }
         return storageKey;
     }
 
-    public void markAsReady(String contentType, long sizeBytes) {
+    public void markAsProcessing(String contentType, long sizeBytes) {
         requireUploading();
         this.contentType = contentType;
         this.sizeBytes = sizeBytes;
+        this.status = VideoStatus.PROCESSING;
+    }
+
+    public void markAsReady(Duration duration, String playbackKey, String thumbnailKey) {
+        if (this.status != VideoStatus.PROCESSING) {
+            throw new IllegalStateException("El vídeo " + id + " no está siendo procesado, está " + status);
+        }
+        this.durationMs = duration.toMillis();
+        this.playbackKey = playbackKey;
+        this.thumbnailKey = thumbnailKey;
         this.status = VideoStatus.READY;
+    }
+    
+    public void markAsFailed() {
+        if (this.status != VideoStatus.PROCESSING) {
+            throw new IllegalStateException("El vídeo " + id + " no está siendo procesado, está " + status);
+        }
+        this.status = VideoStatus.FAILED;
     }
 
     private void requireUploading() {

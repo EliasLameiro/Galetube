@@ -21,4 +21,13 @@ public class StoredFileCleaner {
             log.warn("No se pudo borrar el fichero {}; queda huérfano en el almacenamiento", event.key(), e);
         }
     }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onStoredFolderDiscarded(StoredFolderDiscardedEvent event) {
+        try {
+            storageService.deleteFolder(event.prefix());
+        } catch (RuntimeException e) {
+            log.warn("No se pudo borrar la carpeta {}; sus ficheros quedan huérfanos en el almacenamiento", event.prefix(), e);
+        }
+    }
 }

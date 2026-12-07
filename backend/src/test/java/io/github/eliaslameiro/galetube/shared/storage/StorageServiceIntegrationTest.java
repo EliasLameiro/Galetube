@@ -12,6 +12,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -96,6 +99,33 @@ class StorageServiceIntegrationTest {
                 HttpRequest.newBuilder(otraClave).build(), HttpResponse.BodyHandlers.discarding());
 
         assertThat(respuesta.statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void deleteFolderBorraSoloLoQueEstaDentroDeLaCarpeta() throws Exception {
+        String carpeta = "tests/" + UUID.randomUUID() + "/";
+        List<String> dentro = List.of(carpeta + "original", carpeta + "720p.mp4", carpeta + "sub/thumbnail.jpg");
+        String vecino = carpeta.substring(0, carpeta.length() - 1) + "-vecino/original";
+
+        Path fichero = Files.createTempFile("galetube-", ".bin");
+        try {
+            Files.write(fichero, contenido);
+            dentro.forEach(clave -> storageService.upload(clave, fichero, "application/octet-stream"));
+            storageService.upload(vecino, fichero, "application/octet-stream");
+
+            storageService.deleteFolder(carpeta);
+
+            assertThat(dentro).allSatisfy(clave -> assertThat(storageService.find(clave)).isEmpty());
+            assertThat(storageService.find(vecino)).isPresent();
+        } finally {
+            storageService.delete(vecino);
+            Files.delete(fichero);
+        }
+    }
+
+    @Test
+    void deleteFolderDeUnaCarpetaVaciaNoFalla() {
+        storageService.deleteFolder("tests/" + UUID.randomUUID() + "/");
     }
 }
 
