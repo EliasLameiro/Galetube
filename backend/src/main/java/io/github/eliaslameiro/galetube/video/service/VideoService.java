@@ -39,6 +39,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.Collection;
 
 @Service
 @RequiredArgsConstructor
@@ -109,8 +110,19 @@ public class VideoService {
 
     @Transactional(readOnly = true)
     public Page<VideoResponse> listPublic (Pageable pageable) {
-        Page<Video> page = videoRepository.findByVisibilityAndStatus(Visibility.PUBLIC, VideoStatus.READY, pageable);
+        return conAutores(videoRepository.findByVisibilityAndStatus(Visibility.PUBLIC, VideoStatus.READY, pageable));
+    }
 
+    @Transactional(readOnly = true)
+    public Page<VideoResponse> listPublicByOwners(Collection<UUID> ownerIds, Pageable pageable) {
+        if (ownerIds.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        return conAutores(videoRepository.findByOwnerIdInAndVisibilityAndStatus(
+                ownerIds, Visibility.PUBLIC, VideoStatus.READY, pageable));
+    }
+
+    private Page<VideoResponse> conAutores(Page<Video> page) {
         Set<UUID> ownerIds = page.getContent().stream()
                 .map(Video::getOwnerId)
                 .collect(Collectors.toSet());

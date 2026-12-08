@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface SubscriptionRepository extends JpaRepository<Subscription, SubscriptionId> {
@@ -18,4 +19,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Subs
     @Query(value = "DELETE FROM subscriptions WHERE subscriber_id = :subscriberId AND channel_id = :channelId",
             nativeQuery = true)
     int deleteIfPresent(UUID subscriberId, UUID channelId);
+
+    @Query("select s.id.channelId from Subscription s where s.id.subscriberId = :subscriberId")
+    List<UUID> findChannelIdsBySubscriberId(UUID subscriberId);
 }
