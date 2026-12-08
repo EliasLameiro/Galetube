@@ -35,4 +35,10 @@ public class UserService {
         return userRepository.findById(id).map(User::getUsername);
     }
 
+    @Transactional(readOnly = true)
+    public void ensureExists(UUID id) {
+        if (!userRepository.existsById(id)) {
+            throw new UserNotFoundException("No existe el usuario con id " + id);
+        }
+    }
  }
