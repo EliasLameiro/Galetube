@@ -21,4 +21,7 @@ public interface VideoRepository extends JpaRepository<Video, UUID> {
 
     @Query("select v.id from Video v where v.id in :ids")
     Set<UUID> findExistingIds(Collection<UUID> ids);
+
+    Page<Video> findByOwnerIdInAndVisibilityAndStatus(Collection<UUID> ownerIds, Visibility visibility,
+                                                        VideoStatus status, Pageable pageable);
 }
