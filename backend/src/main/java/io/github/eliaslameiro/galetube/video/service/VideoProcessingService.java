@@ -38,7 +38,7 @@ public class VideoProcessingService {
     private final ApplicationEventPublisher events;
 
     public void process(UUID videoId) {
-        String claveOriginal = transactionTemplate.execute(status -> originalPendiente(videoId));
+        String claveOriginal = transactionTemplate.execute(status -> originalPendiente(videoId)); // Se ejecuta en una transacción para asegurar que el estado del vídeo no cambie mientras se obtiene la clave del fichero original
         if (claveOriginal == null) {
             return;
         }

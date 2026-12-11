@@ -1,7 +1,9 @@
 package io.github.eliaslameiro.galetube.interaction.listener;
 
+import io.github.eliaslameiro.galetube.interaction.domain.DailyViewRepository;
 import io.github.eliaslameiro.galetube.interaction.domain.VideoLikeCountRepository;
 import io.github.eliaslameiro.galetube.interaction.domain.VideoLikeRepository;
+import io.github.eliaslameiro.galetube.interaction.domain.VideoViewCountRepository;
 import io.github.eliaslameiro.galetube.video.event.VideoDeletedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -13,10 +15,14 @@ public class VideoDeletedListener {
 
     private final VideoLikeRepository likeRepository;
     private final VideoLikeCountRepository likeCountRepository;
+    private final VideoViewCountRepository viewCountRepository;
+    private final DailyViewRepository dailyViewRepository;
 
     @EventListener
     public void onVideoDeleted(VideoDeletedEvent event) {
         likeRepository.deleteAllByVideoId(event.videoId());
         likeCountRepository.deleteByVideoId(event.videoId());
+        viewCountRepository.deleteByVideoId(event.videoId());
+        dailyViewRepository.deleteAllByVideoId(event.videoId());
     }
 }
