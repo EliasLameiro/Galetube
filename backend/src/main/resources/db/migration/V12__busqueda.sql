@@ -1,0 +1,1 @@
+ALTER TABLE videos ADD FULLTEXT INDEX ft_videos_search (title, description);

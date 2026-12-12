@@ -14,6 +14,8 @@ import io.github.eliaslameiro.galetube.video.exception.VideoFileNotUploadedExcep
 import io.github.eliaslameiro.galetube.video.exception.VideoNotUploadingException;
 import io.github.eliaslameiro.galetube.video.service.VideoService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -28,6 +30,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 @RestController
 @RequestMapping("/api/videos")
@@ -54,6 +59,13 @@ public class VideoController {
     public PageResponse<VideoResponse> list(@ParameterObject @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable){
         return PageResponse.from(videoService.listPublic(pageable));
     }
+
+    @GetMapping("/search")
+    public PageResponse getMethodName(@RequestParam @NotBlank @Size(max = 100) String q, @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
+
+        return PageResponse.from(videoService.search(q, pageable));
+    }
+    
 
     @GetMapping("/{id}")
     public VideoResponse get(@PathVariable UUID id, @AuthenticationPrincipal Requester requester) {
