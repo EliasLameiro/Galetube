@@ -94,6 +94,16 @@ class VideoSearchIntegrationTest {
     }
 
     @Test
+    void lasPalabrasQueMySqlNoIndexaNoImpidenEncontrarElVideo() {
+        UUID receta = video("La receta de " + gatos, null, Visibility.PUBLIC);
+        UUID ingles = video("The making of " + perros, null, Visibility.PUBLIC);
+
+        assertThat(ids(buscar("la receta de " + gatos))).containsExactly(receta);
+        assertThat(ids(buscar("The making of " + perros))).containsExactly(ingles);
+        assertThat(ids(buscar("la tortilla de " + gatos))).isEmpty();
+    }
+
+    @Test
     void soloEncuentraVideosPublicosYListos() {
         UUID publico = video("Público " + gatos, null, Visibility.PUBLIC);
         video("Privado " + gatos, null, Visibility.PRIVATE);
