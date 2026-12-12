@@ -27,7 +27,7 @@ import java.util.UUID;
 public class VideoProcessingService {
 
     private static final String FICHERO_ORIGINAL = "original";
-    private static final String FICHERO_VIDEO = "720p.mp4";
+    private static final String FICHERO_VIDEO = "video.mp4";
     private static final String FICHERO_MINIATURA = "thumbnail.jpg";
 
     private final VideoRepository videoRepository;
@@ -53,7 +53,7 @@ public class VideoProcessingService {
 
             storageService.download(claveOriginal, original);
             VideoMetadata metadata = videoProbe.probe(original);
-            videoTranscoder.transcode(original, metadata, video);
+            videoTranscoder.transcode(original, video);
             videoTranscoder.thumbnail(original, metadata, miniatura);
             storageService.upload(claveVideo, video, "video/mp4");
             storageService.upload(claveMiniatura, miniatura, "image/jpeg");

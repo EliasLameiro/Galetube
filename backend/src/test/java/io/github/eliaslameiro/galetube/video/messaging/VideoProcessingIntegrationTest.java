@@ -86,7 +86,7 @@ class VideoProcessingIntegrationTest {
 
         Video listo = video();
         assertThat(listo.getDurationMs()).isEqualTo(2_000L);
-        assertThat(listo.getPlaybackKey()).isEqualTo(Video.keyFor(videoId, "720p.mp4"));
+        assertThat(listo.getPlaybackKey()).isEqualTo(Video.keyFor(videoId, "video.mp4"));
         assertThat(listo.getThumbnailKey()).isEqualTo(Video.keyFor(videoId, "thumbnail.jpg"));
         assertThat(storageService.find(listo.getPlaybackKey()))
                 .get().extracting(StoredObject::contentType).isEqualTo("video/mp4");
@@ -100,7 +100,7 @@ class VideoProcessingIntegrationTest {
         publicarTrasCommit();
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
                 assertThat(video().getStatus()).isEqualTo(VideoStatus.READY));
-        long tamano = storageService.find(Video.keyFor(videoId, "720p.mp4")).orElseThrow().sizeBytes();
+        long tamano = storageService.find(Video.keyFor(videoId, "video.mp4")).orElseThrow().sizeBytes();
 
         VideoResponse respuesta = videoService.getById(videoId, null);
 

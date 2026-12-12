@@ -13,14 +13,14 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class VideoTranscoder {
 
-    private static final int ALTO_VIDEO = 720;
-    private static final int ALTO_MINIATURA = 360;
+    private static final int LADO_CORTO_VIDEO = 1080;
+    private static final int LADO_CORTO_MINIATURA = 720;
     private static final Duration INSTANTE_MINIATURA = Duration.ofSeconds(1);
 
     private final CommandRunner commandRunner;
     private final ProcessingProperties properties;
 
-    public void transcode(Path original, VideoMetadata metadata, Path destino) {
+    public void transcode(Path original, Path destino) {
         List<String> comando = List.of(
                 properties.ffmpegPath(),
                 "-v", "error", // Solo mostrar errores
@@ -28,13 +28,13 @@ public class VideoTranscoder {
                 "-i", original.toString(), // fichero de entrada
                 "-map", "0:v:0", // Seleccionar la primera pista de vídeo
                 "-map", "0:a:0?", // Seleccionar la primera pista de audio si existe, no obligatoria
-                "-vf", "scale=-2:" + altoPar(metadata.height(), ALTO_VIDEO), // Escalar el vídeo
+                "-vf", escalar(LADO_CORTO_VIDEO), // Escalar el vídeo
                 "-c:v", "libx264", // Codificar vídeo con H.264
-                "-preset", "veryfast", // Establecer el preset de codificación
-                "-crf", "23", // Establecer la calidad de codificación, 23 es estandar
+                "-preset", "fast", // Establecer el preset de codificación
+                "-crf", "20", // Establecer la calidad de codificación, cuanto más bajo mejor calidad
                 "-pix_fmt", "yuv420p",  // Establecer el formato de píxeles, yuv420p es ampliamente compatible
                 "-c:a", "aac", // Codificar audio con AAC
-                "-b:a", "128k", // Establecer la tasa de bits de audio
+                "-b:a", "192k", // Establecer la tasa de bits de audio
                 "-movflags", "+faststart", // Mover la tabla de índices al principio del fichero 
                 destino.toString());
 
@@ -49,16 +49,16 @@ public class VideoTranscoder {
                 "-ss", segundos(instanteMiniatura(metadata.duration())), // Establecer el instante de la miniatura
                 "-i", original.toString(), // fichero de entrada
                 "-frames:v", "1", // Tomar solo un frame
-                "-vf", "scale=-2:" + altoPar(metadata.height(), ALTO_MINIATURA), // Escalar la miniatura
+                "-vf", escalar(LADO_CORTO_MINIATURA), // Escalar la miniatura
                 "-q:v", "3", // Establecer la calidad de la imagen
                 destino.toString());
 
         commandRunner.run(comando, properties.probeTimeout());
     }
 
-    private int altoPar(int altoOriginal, int altoMaximo) {
-        int alto = Math.min(altoOriginal, altoMaximo);
-        return alto - alto % 2;
+    private String escalar(int ladoCortoMaximo) {
+        return "scale=w='if(gt(iw,ih),-2,trunc(min(iw,%1$d)/2)*2)':h='if(gt(iw,ih),trunc(min(ih,%1$d)/2)*2,-2)'"
+                .formatted(ladoCortoMaximo);
     }
 
     private Duration instanteMiniatura(Duration duracion) {
