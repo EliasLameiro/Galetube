@@ -159,6 +159,13 @@ curl -X POST localhost:8080/api/videos/<id>/upload-complete -H "Authorization: B
 
 Cuando el worker termina, `GET /api/videos/<id>` devuelve `status: READY` y la `playbackUrl`.
 
+## Limitaciones conocidas
+
+- Cada vídeo se genera en una sola calidad, hasta 1080p. El siguiente paso sería HLS con varias calidades.
+- Cada intento de transcodificación tiene un límite de 30 minutos.
+- El token dura una hora y no se puede revocar ni renovar.
+- No hay límite de intentos en el login.
+
 ## Licencia
 
 [MIT](LICENSE)
