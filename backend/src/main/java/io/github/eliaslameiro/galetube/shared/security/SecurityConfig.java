@@ -38,7 +38,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/videos", "/api/videos/*", "/api/videos/*/likes", "/api/videos/*/views", "/api/videos/*/comments").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/videos/*/views").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users/*/avatar").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/channels/*/subscription").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/channels/*", "/api/channels/*/videos", "/api/channels/*/subscription").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);

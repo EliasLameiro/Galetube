@@ -119,6 +119,8 @@ Las rutas marcadas como públicas funcionan sin token; el resto necesita la cabe
 | GET | `/api/videos/{id}` | Detalle, con URL de reproducción | ✔ |
 | PATCH | `/api/videos/{id}` | Editar | |
 | DELETE | `/api/videos/{id}` | Borrar, también sus ficheros e interacciones | |
+| GET | `/api/channels/{channelId}` | Datos públicos de un canal | ✔ |
+| GET | `/api/channels/{channelId}/videos` | Vídeos públicos de un canal | ✔ |
 
 ### Interacciones
 
