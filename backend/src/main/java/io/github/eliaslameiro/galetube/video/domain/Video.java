@@ -8,7 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 
-import io.github.eliaslameiro.galetube.video.exception.VideoNotUploadingException;
+import io.github.eliaslameiro.galetube.video.exception.upload.VideoNotUploadingException;
 
 import java.time.Duration;
 import java.time.Instant;

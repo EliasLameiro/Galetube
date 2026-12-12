@@ -1,15 +1,15 @@
 package io.github.eliaslameiro.galetube.interaction;
 
 import io.github.eliaslameiro.galetube.TestcontainersConfiguration;
-import io.github.eliaslameiro.galetube.interaction.dto.SubscriptionStatusResponse;
-import io.github.eliaslameiro.galetube.interaction.exception.SelfSubscriptionException;
-import io.github.eliaslameiro.galetube.interaction.service.SubscriptionService;
+import io.github.eliaslameiro.galetube.interaction.dto.subscription.SubscriptionStatusResponse;
+import io.github.eliaslameiro.galetube.interaction.exception.subscription.SelfSubscriptionException;
+import io.github.eliaslameiro.galetube.interaction.service.subscription.SubscriptionService;
 import io.github.eliaslameiro.galetube.shared.security.JwtService;
 import io.github.eliaslameiro.galetube.shared.security.Requester;
 import io.github.eliaslameiro.galetube.shared.security.Role;
 import io.github.eliaslameiro.galetube.user.domain.User;
 import io.github.eliaslameiro.galetube.user.domain.UserRepository;
-import io.github.eliaslameiro.galetube.user.exception.UserNotFoundException;
+import io.github.eliaslameiro.galetube.user.exception.user.UserNotFoundException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

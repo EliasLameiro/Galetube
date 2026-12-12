@@ -5,9 +5,14 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     defaults:
       run:
@@ -22,6 +27,19 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Instalar ffmpeg
+        timeout-minutes: 10
+        run: |
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends ffmpeg
 
-      - run: ./mvnw -B verify
+      - name: Tests
+        run: ./mvnw -B verify
+
+      - name: Guardar informes de los tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informes-de-tests
+          path: backend/target/surefire-reports/
+          retention-days: 7

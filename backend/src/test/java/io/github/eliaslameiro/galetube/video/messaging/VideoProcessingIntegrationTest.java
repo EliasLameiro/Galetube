@@ -7,8 +7,8 @@ import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.VideoStatus;
 import io.github.eliaslameiro.galetube.video.domain.Visibility;
-import io.github.eliaslameiro.galetube.video.dto.VideoResponse;
-import io.github.eliaslameiro.galetube.video.service.VideoService;
+import io.github.eliaslameiro.galetube.video.dto.video.VideoResponse;
+import io.github.eliaslameiro.galetube.video.service.video.VideoService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -86,7 +86,7 @@ class VideoProcessingIntegrationTest {
 
         Video listo = video();
         assertThat(listo.getDurationMs()).isEqualTo(2_000L);
-        assertThat(listo.getPlaybackKey()).isEqualTo(Video.keyFor(videoId, "720p.mp4"));
+        assertThat(listo.getPlaybackKey()).isEqualTo(Video.keyFor(videoId, "video.mp4"));
         assertThat(listo.getThumbnailKey()).isEqualTo(Video.keyFor(videoId, "thumbnail.jpg"));
         assertThat(storageService.find(listo.getPlaybackKey()))
                 .get().extracting(StoredObject::contentType).isEqualTo("video/mp4");
@@ -100,7 +100,7 @@ class VideoProcessingIntegrationTest {
         publicarTrasCommit();
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
                 assertThat(video().getStatus()).isEqualTo(VideoStatus.READY));
-        long tamano = storageService.find(Video.keyFor(videoId, "720p.mp4")).orElseThrow().sizeBytes();
+        long tamano = storageService.find(Video.keyFor(videoId, "video.mp4")).orElseThrow().sizeBytes();
 
         VideoResponse respuesta = videoService.getById(videoId, null);
 

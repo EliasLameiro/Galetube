@@ -1,10 +1,10 @@
 package io.github.eliaslameiro.galetube.interaction.listener;
 
-import io.github.eliaslameiro.galetube.interaction.domain.CommentRepository;
-import io.github.eliaslameiro.galetube.interaction.domain.DailyViewRepository;
-import io.github.eliaslameiro.galetube.interaction.domain.VideoLikeCountRepository;
-import io.github.eliaslameiro.galetube.interaction.domain.VideoLikeRepository;
-import io.github.eliaslameiro.galetube.interaction.domain.VideoViewCountRepository;
+import io.github.eliaslameiro.galetube.interaction.domain.comment.CommentRepository;
+import io.github.eliaslameiro.galetube.interaction.domain.view.DailyViewRepository;
+import io.github.eliaslameiro.galetube.interaction.domain.like.VideoLikeCountRepository;
+import io.github.eliaslameiro.galetube.interaction.domain.like.VideoLikeRepository;
+import io.github.eliaslameiro.galetube.interaction.domain.view.VideoViewCountRepository;
 import io.github.eliaslameiro.galetube.video.event.VideoDeletedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;

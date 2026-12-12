@@ -1,7 +1,7 @@
 package io.github.eliaslameiro.galetube.interaction;
 
-import io.github.eliaslameiro.galetube.interaction.config.ViewProperties;
-import io.github.eliaslameiro.galetube.interaction.service.ViewerFingerprint;
+import io.github.eliaslameiro.galetube.interaction.config.view.ViewProperties;
+import io.github.eliaslameiro.galetube.interaction.service.view.ViewerFingerprint;
 import io.github.eliaslameiro.galetube.shared.security.Requester;
 import io.github.eliaslameiro.galetube.shared.security.Role;
 import org.junit.jupiter.api.Test;

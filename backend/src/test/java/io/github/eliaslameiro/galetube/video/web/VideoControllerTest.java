@@ -6,17 +6,17 @@ import io.github.eliaslameiro.galetube.shared.security.Role;
 import io.github.eliaslameiro.galetube.shared.security.SecurityConfig;
 import io.github.eliaslameiro.galetube.video.domain.VideoStatus;
 import io.github.eliaslameiro.galetube.video.domain.Visibility;
-import io.github.eliaslameiro.galetube.video.dto.AuthorResponse;
-import io.github.eliaslameiro.galetube.video.dto.CreateVideoResponse;
-import io.github.eliaslameiro.galetube.video.dto.UpdateVideoRequest;
-import io.github.eliaslameiro.galetube.video.dto.UploadResponse;
-import io.github.eliaslameiro.galetube.video.dto.VideoResponse;
-import io.github.eliaslameiro.galetube.video.exception.InvalidUploadException;
-import io.github.eliaslameiro.galetube.video.exception.VideoAccessDeniedException;
-import io.github.eliaslameiro.galetube.video.exception.VideoFileNotUploadedException;
-import io.github.eliaslameiro.galetube.video.exception.VideoNotFoundException;
-import io.github.eliaslameiro.galetube.video.exception.VideoNotUploadingException;
-import io.github.eliaslameiro.galetube.video.service.VideoService;
+import io.github.eliaslameiro.galetube.video.dto.video.AuthorResponse;
+import io.github.eliaslameiro.galetube.video.dto.video.CreateVideoResponse;
+import io.github.eliaslameiro.galetube.video.dto.video.UpdateVideoRequest;
+import io.github.eliaslameiro.galetube.video.dto.upload.UploadResponse;
+import io.github.eliaslameiro.galetube.video.dto.video.VideoResponse;
+import io.github.eliaslameiro.galetube.video.exception.upload.InvalidUploadException;
+import io.github.eliaslameiro.galetube.video.exception.video.VideoAccessDeniedException;
+import io.github.eliaslameiro.galetube.video.exception.upload.VideoFileNotUploadedException;
+import io.github.eliaslameiro.galetube.video.exception.video.VideoNotFoundException;
+import io.github.eliaslameiro.galetube.video.exception.upload.VideoNotUploadingException;
+import io.github.eliaslameiro.galetube.video.service.video.VideoService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -79,7 +79,7 @@ class VideoControllerTest {
 
     private VideoResponse respuesta(String titulo) {
         return new VideoResponse(videoId, new AuthorResponse(userId, "elias"), titulo,
-                "Descripcion", Visibility.PUBLIC, VideoStatus.READY, 125_400L,
+                "Descripcion", Visibility.PUBLIC, VideoStatus.READY, 125_400L, 7L,
                 URI.create("http://s3/miniatura"), URI.create("http://s3/video"), Instant.now(), Instant.now());
     }
 
