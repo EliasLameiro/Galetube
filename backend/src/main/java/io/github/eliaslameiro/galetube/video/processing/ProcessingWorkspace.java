@@ -1,6 +1,6 @@
 package io.github.eliaslameiro.galetube.video.processing;
 
-import io.github.eliaslameiro.galetube.video.exception.VideoProcessingException;
+import io.github.eliaslameiro.galetube.video.exception.processing.VideoProcessingException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;

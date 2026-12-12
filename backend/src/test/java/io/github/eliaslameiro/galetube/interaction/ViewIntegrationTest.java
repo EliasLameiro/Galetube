@@ -1,16 +1,16 @@
 package io.github.eliaslameiro.galetube.interaction;
 
 import io.github.eliaslameiro.galetube.TestcontainersConfiguration;
-import io.github.eliaslameiro.galetube.interaction.dto.ViewCountResponse;
+import io.github.eliaslameiro.galetube.interaction.dto.view.ViewCountResponse;
 import io.github.eliaslameiro.galetube.interaction.maintenance.DailyViewCleaner;
-import io.github.eliaslameiro.galetube.interaction.service.ViewService;
+import io.github.eliaslameiro.galetube.interaction.service.view.ViewService;
 import io.github.eliaslameiro.galetube.shared.security.Requester;
 import io.github.eliaslameiro.galetube.shared.security.Role;
 import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.Visibility;
-import io.github.eliaslameiro.galetube.video.exception.VideoNotFoundException;
-import io.github.eliaslameiro.galetube.video.service.VideoService;
+import io.github.eliaslameiro.galetube.video.exception.video.VideoNotFoundException;
+import io.github.eliaslameiro.galetube.video.service.video.VideoService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

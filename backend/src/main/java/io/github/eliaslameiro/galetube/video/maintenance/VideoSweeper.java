@@ -2,7 +2,7 @@ package io.github.eliaslameiro.galetube.video.maintenance;
 
 import io.github.eliaslameiro.galetube.shared.storage.StorageService;
 import io.github.eliaslameiro.galetube.shared.storage.StoredFolderDiscardedEvent;
-import io.github.eliaslameiro.galetube.video.config.SweepProperties;
+import io.github.eliaslameiro.galetube.video.config.maintenance.SweepProperties;
 import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.VideoStatus;

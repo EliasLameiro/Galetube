@@ -1,8 +1,8 @@
 package io.github.eliaslameiro.galetube.interaction;
 
 import io.github.eliaslameiro.galetube.TestcontainersConfiguration;
-import io.github.eliaslameiro.galetube.interaction.service.FeedService;
-import io.github.eliaslameiro.galetube.interaction.service.SubscriptionService;
+import io.github.eliaslameiro.galetube.interaction.service.feed.FeedService;
+import io.github.eliaslameiro.galetube.interaction.service.subscription.SubscriptionService;
 import io.github.eliaslameiro.galetube.shared.security.JwtService;
 import io.github.eliaslameiro.galetube.shared.security.Requester;
 import io.github.eliaslameiro.galetube.shared.security.Role;
@@ -11,7 +11,7 @@ import io.github.eliaslameiro.galetube.user.domain.UserRepository;
 import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.Visibility;
-import io.github.eliaslameiro.galetube.video.dto.VideoResponse;
+import io.github.eliaslameiro.galetube.video.dto.video.VideoResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

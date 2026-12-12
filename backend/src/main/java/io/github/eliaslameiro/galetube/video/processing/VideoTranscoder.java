@@ -1,6 +1,6 @@
 package io.github.eliaslameiro.galetube.video.processing;
 
-import io.github.eliaslameiro.galetube.video.config.ProcessingProperties;
+import io.github.eliaslameiro.galetube.video.config.processing.ProcessingProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

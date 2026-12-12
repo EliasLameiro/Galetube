@@ -1,11 +1,11 @@
 package io.github.eliaslameiro.galetube.interaction;
 
 import io.github.eliaslameiro.galetube.TestcontainersConfiguration;
-import io.github.eliaslameiro.galetube.interaction.dto.CommentRequest;
-import io.github.eliaslameiro.galetube.interaction.dto.CommentResponse;
-import io.github.eliaslameiro.galetube.interaction.exception.CommentAccessDeniedException;
-import io.github.eliaslameiro.galetube.interaction.exception.CommentNotFoundException;
-import io.github.eliaslameiro.galetube.interaction.service.CommentService;
+import io.github.eliaslameiro.galetube.interaction.dto.comment.CommentRequest;
+import io.github.eliaslameiro.galetube.interaction.dto.comment.CommentResponse;
+import io.github.eliaslameiro.galetube.interaction.exception.comment.CommentAccessDeniedException;
+import io.github.eliaslameiro.galetube.interaction.exception.comment.CommentNotFoundException;
+import io.github.eliaslameiro.galetube.interaction.service.comment.CommentService;
 import io.github.eliaslameiro.galetube.shared.security.JwtService;
 import io.github.eliaslameiro.galetube.shared.security.Requester;
 import io.github.eliaslameiro.galetube.shared.security.Role;
@@ -14,8 +14,8 @@ import io.github.eliaslameiro.galetube.user.domain.UserRepository;
 import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.Visibility;
-import io.github.eliaslameiro.galetube.video.exception.VideoNotFoundException;
-import io.github.eliaslameiro.galetube.video.service.VideoService;
+import io.github.eliaslameiro.galetube.video.exception.video.VideoNotFoundException;
+import io.github.eliaslameiro.galetube.video.service.video.VideoService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

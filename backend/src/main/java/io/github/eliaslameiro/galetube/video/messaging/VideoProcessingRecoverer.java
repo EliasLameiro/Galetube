@@ -1,6 +1,6 @@
 package io.github.eliaslameiro.galetube.video.messaging;
 
-import io.github.eliaslameiro.galetube.video.service.VideoProcessingService;
+import io.github.eliaslameiro.galetube.video.service.processing.VideoProcessingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.Message;

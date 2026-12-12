@@ -1,6 +1,6 @@
 package io.github.eliaslameiro.galetube.video.processing;
 
-import io.github.eliaslameiro.galetube.video.exception.VideoProcessingException;
+import io.github.eliaslameiro.galetube.video.exception.processing.VideoProcessingException;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;

@@ -1,7 +1,7 @@
 package io.github.eliaslameiro.galetube.video.processing;
 
-import io.github.eliaslameiro.galetube.video.config.ProcessingProperties;
-import io.github.eliaslameiro.galetube.video.exception.VideoProcessingException;
+import io.github.eliaslameiro.galetube.video.config.processing.ProcessingProperties;
+import io.github.eliaslameiro.galetube.video.exception.processing.VideoProcessingException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;

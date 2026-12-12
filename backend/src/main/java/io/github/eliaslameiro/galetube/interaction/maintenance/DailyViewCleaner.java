@@ -1,6 +1,6 @@
 package io.github.eliaslameiro.galetube.interaction.maintenance;
 
-import io.github.eliaslameiro.galetube.interaction.domain.DailyViewRepository;
+import io.github.eliaslameiro.galetube.interaction.domain.view.DailyViewRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;

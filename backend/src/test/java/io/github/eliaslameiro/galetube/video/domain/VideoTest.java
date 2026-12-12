@@ -1,6 +1,6 @@
 package io.github.eliaslameiro.galetube.video.domain;
 
-import io.github.eliaslameiro.galetube.video.exception.VideoNotUploadingException;
+import io.github.eliaslameiro.galetube.video.exception.upload.VideoNotUploadingException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
