@@ -7,5 +7,6 @@ package io.github.eliaslameiro.galetube.shared.security;
 public enum Permission {
     VIEW_ANY_VIDEO,
     EDIT_ANY_VIDEO,
-    DELETE_ANY_VIDEO
+    DELETE_ANY_VIDEO,
+    DELETE_ANY_COMMENT
 }

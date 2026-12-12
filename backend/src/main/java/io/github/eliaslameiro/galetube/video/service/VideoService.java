@@ -109,6 +109,13 @@ public class VideoService {
     }
 
     @Transactional(readOnly = true)
+    public UUID getOwnerId(UUID videoId) {
+        return videoRepository.findById(videoId)
+                .map(Video::getOwnerId)
+                .orElseThrow(() -> new VideoNotFoundException("No existe el vídeo con id " + videoId));
+    }
+
+    @Transactional(readOnly = true)
     public Page<VideoResponse> listPublic (Pageable pageable) {
         return conAutores(videoRepository.findByVisibilityAndStatus(Visibility.PUBLIC, VideoStatus.READY, pageable));
     }
