@@ -43,6 +43,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.Collection;
 import java.util.Arrays;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -58,6 +59,10 @@ public class VideoService {
 
     private static final String AUTOR_DESCONOCIDO = "[usuario eliminado]";
     private static final int MAX_PALABRAS_BUSQUEDA = 10;
+    private static final int MIN_LETRAS_INDEXADAS = 3;
+    private static final Set<String> PALABRAS_NO_INDEXADAS = Set.of(
+            "about", "are", "com", "for", "from", "how", "that", "the", "this",
+            "und", "was", "what", "when", "where", "who", "will", "with", "www");
 
     @Transactional
     public CreateVideoResponse create(Requester requester, CreateVideoRequest request) {
@@ -142,8 +147,12 @@ public class VideoService {
         return Arrays.stream(query.split("[^\\p{L}\\p{N}]+"))
                 .filter(palabra -> !palabra.isEmpty())
                 .limit(MAX_PALABRAS_BUSQUEDA)
-                .map(palabra -> "+" + palabra + "*")
+                .map(palabra -> (estaIndexada(palabra) ? "+" : "") + palabra + "*")
                 .collect(Collectors.joining(" "));
+    }
+
+    private static boolean estaIndexada(String palabra){
+        return palabra.length() >= MIN_LETRAS_INDEXADAS && !PALABRAS_NO_INDEXADAS.contains(palabra.toLowerCase(Locale.ROOT));
     }
 
     @Transactional(readOnly = true)
