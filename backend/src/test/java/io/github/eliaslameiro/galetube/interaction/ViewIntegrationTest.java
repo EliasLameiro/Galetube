@@ -9,6 +9,7 @@ import io.github.eliaslameiro.galetube.shared.security.Role;
 import io.github.eliaslameiro.galetube.video.domain.Video;
 import io.github.eliaslameiro.galetube.video.domain.VideoRepository;
 import io.github.eliaslameiro.galetube.video.domain.Visibility;
+import io.github.eliaslameiro.galetube.video.dto.video.VideoResponse;
 import io.github.eliaslameiro.galetube.video.exception.video.VideoNotFoundException;
 import io.github.eliaslameiro.galetube.video.service.video.VideoService;
 import org.junit.jupiter.api.AfterEach;
@@ -18,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -32,6 +34,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -159,6 +162,21 @@ class ViewIntegrationTest {
         assertThat(visitasRecientes(videoId)).isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM video_view_counts WHERE video_id = UUID_TO_BIN(?)",
                 Integer.class, videoId.toString())).isZero();
+    }
+
+    @Test
+    void losListadosYElDetalleIncluyenLasVisitas() {
+        UUID sinVisitas = video(Visibility.PUBLIC);
+        viewService.registerView(videoId, ana, "10.0.0.1");
+        viewService.registerView(videoId, luis, "10.0.0.1");
+
+        assertThat(videoService.listPublicByOwners(List.of(dueno.id()), PageRequest.of(0, 10)))
+                .extracting(VideoResponse::id, VideoResponse::viewCount)
+                .containsExactlyInAnyOrder(tuple(videoId, 2L), tuple(sinVisitas, 0L));
+        assertThat(videoService.listMine(dueno.id(), PageRequest.of(0, 10)))
+                .extracting(VideoResponse::id, VideoResponse::viewCount)
+                .containsExactlyInAnyOrder(tuple(videoId, 2L), tuple(sinVisitas, 0L));
+        assertThat(videoService.getById(videoId, null).viewCount()).isEqualTo(2);
     }
 
     @Test

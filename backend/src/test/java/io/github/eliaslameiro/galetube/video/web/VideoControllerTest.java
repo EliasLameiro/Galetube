@@ -79,7 +79,7 @@ class VideoControllerTest {
 
     private VideoResponse respuesta(String titulo) {
         return new VideoResponse(videoId, new AuthorResponse(userId, "elias"), titulo,
-                "Descripcion", Visibility.PUBLIC, VideoStatus.READY, 125_400L,
+                "Descripcion", Visibility.PUBLIC, VideoStatus.READY, 125_400L, 7L,
                 URI.create("http://s3/miniatura"), URI.create("http://s3/video"), Instant.now(), Instant.now());
     }
 

@@ -73,6 +73,9 @@ class VideoServiceTest {
     @Mock
     private ApplicationEventPublisher events;
 
+    @Mock
+    private VideoViewCounter viewCounter;
+
     private final VideoProperties videoProperties =
             new VideoProperties(Set.of("video/mp4", "video/webm"), DataSize.ofMegabytes(100), Duration.ofHours(6));
 
@@ -88,7 +91,7 @@ class VideoServiceTest {
 
     @BeforeEach
     void setUp() {
-        videoService = new VideoService(videoRepository, userService, storageService, videoProperties, events);
+        videoService = new VideoService(videoRepository, userService, storageService, videoProperties, events, viewCounter);
     }
 
     private Video videoSubiendo(Visibility visibility) {
@@ -651,6 +654,24 @@ class VideoServiceTest {
 
         assertThat(response.getContent()).singleElement()
                 .satisfies(video -> assertThat(video.status()).isEqualTo(VideoStatus.READY));
+    }
+
+    @Test
+    void losListadosPidenTodasLasVisitasDeUnaVez() {
+        Pageable pageable = PageRequest.of(0, 20);
+        Video visto = videoCon(Visibility.PUBLIC);
+        Video sinVisitas = videoCon(Visibility.PUBLIC);
+        UUID sinVisitasId = UUID.randomUUID();
+        ReflectionTestUtils.setField(sinVisitas, "id", sinVisitasId);
+        given(videoRepository.findByVisibilityAndStatus(Visibility.PUBLIC, VideoStatus.READY, pageable))
+                .willReturn(new PageImpl<>(List.of(visto, sinVisitas), pageable, 2));
+        given(userService.getUsernamesByIds(Set.of(duenoId))).willReturn(Map.of(duenoId, "elias"));
+        given(viewCounter.countByVideoIds(List.of(videoId, sinVisitasId))).willReturn(Map.of(videoId, 7L));
+
+        Page<VideoResponse> response = videoService.listPublic(pageable);
+
+        assertThat(response.getContent()).extracting(VideoResponse::viewCount).containsExactly(7L, 0L);
+        verify(viewCounter).countByVideoIds(any());
     }
 
     @Test

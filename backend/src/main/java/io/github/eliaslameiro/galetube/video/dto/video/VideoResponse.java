@@ -17,6 +17,7 @@ public record VideoResponse(
         Visibility visibility,
         VideoStatus status,
         Long durationMs,
+        Long viewCount,
         URI thumbnailUrl,
         URI playbackUrl,
         Instant createdAt,
@@ -24,7 +25,7 @@ public record VideoResponse(
 
 ) {
 
-    public static VideoResponse from(Video video, String authorUsername, URI thumbnailUrl, URI playbackUrl) {
+    public static VideoResponse from(Video video, String authorUsername, Long viewCount, URI thumbnailUrl, URI playbackUrl) {
         return new VideoResponse(
                 video.getId(),
                 new AuthorResponse(video.getOwnerId(), authorUsername),
@@ -33,6 +34,7 @@ public record VideoResponse(
                 video.getVisibility(),
                 video.getStatus(),
                 video.getDurationMs(),
+                viewCount,
                 thumbnailUrl,
                 playbackUrl,
                 video.getCreatedAt(),

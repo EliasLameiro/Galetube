@@ -35,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.PageRequest;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -52,6 +53,7 @@ public class VideoService {
     private final StorageService storageService;
     private final VideoProperties videoProperties;
     private final ApplicationEventPublisher events;
+    private final VideoViewCounter viewCounter;
     private static final Logger auditoria = LoggerFactory.getLogger("AUDITORIA");
 
     private static final String AUTOR_DESCONOCIDO = "[usuario eliminado]";
@@ -158,9 +160,17 @@ public class VideoService {
                 .map(Video::getOwnerId)
                 .collect(Collectors.toSet());
 
-        Map<UUID, String> usernames = userService.getUsernamesByIds(ownerIds);
+        return conVisitas(page, userService.getUsernamesByIds(ownerIds));
+    }
 
-        return page.map(video -> toResponse(video, usernames.getOrDefault(video.getOwnerId(), AUTOR_DESCONOCIDO)));
+    private Page<VideoResponse> conVisitas(Page<Video> page, Map<UUID, String> usernames) {
+        Map<UUID, Long> visitas = viewCounter.countByVideoIds(
+                page.getContent().stream().map(Video::getId).toList());
+
+        return page.map(video -> toResponse(
+                video,
+                usernames.getOrDefault(video.getOwnerId(), AUTOR_DESCONOCIDO),
+                visitas.getOrDefault(video.getId(), 0L)));
     }
 
     @Transactional
@@ -201,7 +211,7 @@ public class VideoService {
 
         String username = userService.findUsernameById(ownerId).orElse(AUTOR_DESCONOCIDO);
 
-        return page.map(video -> toResponse(video, username)); 
+        return conVisitas(page, Map.of(ownerId, username));
     }
 
     private Video findVisibleOrThrow(UUID videoId, Requester requester) {
@@ -221,10 +231,13 @@ public class VideoService {
     }
 
     private VideoResponse toResponse(Video video) {
-        return toResponse(video, userService.findUsernameById(video.getOwnerId()).orElse(AUTOR_DESCONOCIDO));
+        String username = userService.findUsernameById(video.getOwnerId()).orElse(AUTOR_DESCONOCIDO);
+        long visitas = viewCounter.countByVideoIds(List.of(video.getId())).getOrDefault(video.getId(), 0L);
+
+        return toResponse(video, username, visitas);
     }
 
-    private VideoResponse toResponse(Video video, String authorUsername) {
+    private VideoResponse toResponse(Video video, String authorUsername, long viewCount) {
         URI miniatura = video.getThumbnailKey() == null
             ? null
             : storageService.presignDownload(video.getThumbnailKey());
@@ -232,7 +245,7 @@ public class VideoService {
             ? null
             : storageService.presignDownload(video.getPlaybackKey(), videoProperties.playbackUrlExpiration());
 
-        return VideoResponse.from(video, authorUsername, miniatura, reproduccion);
+        return VideoResponse.from(video, authorUsername, viewCount, miniatura, reproduccion);
     }
 
     private boolean esDueno(Video video, Requester requester) {
