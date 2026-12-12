@@ -32,6 +32,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
 
 import java.net.URI;
 import java.util.Map;
@@ -40,6 +41,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.Collection;
+import java.util.Arrays;
 
 @Service
 @RequiredArgsConstructor
@@ -53,6 +55,7 @@ public class VideoService {
     private static final Logger auditoria = LoggerFactory.getLogger("AUDITORIA");
 
     private static final String AUTOR_DESCONOCIDO = "[usuario eliminado]";
+    private static final int MAX_PALABRAS_BUSQUEDA = 10;
 
     @Transactional
     public CreateVideoResponse create(Requester requester, CreateVideoRequest request) {
@@ -118,6 +121,27 @@ public class VideoService {
     @Transactional(readOnly = true)
     public Page<VideoResponse> listPublic (Pageable pageable) {
         return conAutores(videoRepository.findByVisibilityAndStatus(Visibility.PUBLIC, VideoStatus.READY, pageable));
+    }
+
+
+    @Transactional(readOnly = true)
+    public Page<VideoResponse> search (String query, Pageable pageable){
+        Pageable sinOrden = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()); // Quitar posible orden por defecto del Pageable
+        String terminos = terminosDeBusqueda(query);
+
+        if (terminos.isEmpty()) {
+            return Page.empty(sinOrden);
+        }
+
+        return conAutores(videoRepository.searchPublic(terminos, sinOrden));
+    }
+
+    static String terminosDeBusqueda(String query) {
+        return Arrays.stream(query.split("[^\\p{L}\\p{N}]+"))
+                .filter(palabra -> !palabra.isEmpty())
+                .limit(MAX_PALABRAS_BUSQUEDA)
+                .map(palabra -> "+" + palabra + "*")
+                .collect(Collectors.joining(" "));
     }
 
     @Transactional(readOnly = true)

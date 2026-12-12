@@ -24,4 +24,16 @@ public interface VideoRepository extends JpaRepository<Video, UUID> {
 
     Page<Video> findByOwnerIdInAndVisibilityAndStatus(Collection<UUID> ownerIds, Visibility visibility,
                                                         VideoStatus status, Pageable pageable);
+
+    @Query(value = """
+            SELECT * FROM videos
+            WHERE visibility = 'PUBLIC' AND status = 'READY'
+              AND MATCH(title, description) AGAINST (:terms IN BOOLEAN MODE)
+            ORDER BY MATCH(title, description) AGAINST (:terms IN BOOLEAN MODE) DESC, id DESC""",
+            countQuery = """
+            SELECT COUNT(*) FROM videos
+            WHERE visibility = 'PUBLIC' AND status = 'READY'
+              AND MATCH(title, description) AGAINST (:terms IN BOOLEAN MODE)""",
+            nativeQuery = true)
+    Page<Video> searchPublic(String terms, Pageable pageable);                                                            
 }
